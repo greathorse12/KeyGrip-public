@@ -57,7 +57,7 @@ Needs Python 3.10 or newer, nothing else. The server uses the standard library o
    ```
 4. On your tablet, open `http://<that-computer>:8765/`. In Safari, use **Share › Add to Home Screen** to make it full-screen.
 
-On Windows, `pythonw -I server/keygrip.py` runs it without a console window.
+On Windows, `pythonw -I server/keygrip.py` runs it without a console window. To start it at boot, see [docs/AUTOSTART.md](docs/AUTOSTART.md).
 
 ### Built-in devices
 

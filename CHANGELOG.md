@@ -4,6 +4,9 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+- Docs: starting the server automatically at boot on Windows, macOS and Linux (docs/AUTOSTART.md).
+
 ## [0.1.0] - 2026-11-17
 
 First layout as a widget collection.
