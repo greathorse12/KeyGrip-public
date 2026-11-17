@@ -1,0 +1,14 @@
+/* Jump dial: uses the level dial's knob, bubble and scale (load level-dial.css too), stretched full width */
+.jump { position: relative; background: var(--btn); border: 1px solid var(--card-edge); border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 12px; text-align: center; }
+.jump h3 { margin: 0 0 6px; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.jump .knob { width: 100%; }
+.jump .scale { max-width: none; font-size: .74rem; }
+.jump .bubble { min-width: 150px; }
+.jump .bubble small { display: block; font: 600 .85rem/1.2 var(--font); margin-top: 2px; }
+
+/* Busy after a jump: pulses and ignores touches until the player catches up */
+@keyframes busypulse { from { box-shadow: 0 0 6px 1px var(--glow-soft); } to { box-shadow: 0 0 22px 6px var(--glow-soft); } }
+.jump.busy { pointer-events: none; border-color: var(--glow-text); animation: busypulse .5s ease-in-out infinite alternate; }
+.jump.busy .knob { opacity: .6; }
+/* Nothing to jump (player on its home screen or asleep): greyed out */
+.jump.dim { opacity: .4; pointer-events: none; }

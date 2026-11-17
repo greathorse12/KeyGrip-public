@@ -1,0 +1,9 @@
+/* Speaker map: fixed colours, never themed, so "direct" and "filled in" always read the same */
+.room { --spk-virtual: #4da3ff; --spk-idle: #4a4f57; position: relative; height: 100%; min-height: 84px; }
+.sp { position: absolute; transform: translate(-50%, -50%); min-width: 26px; height: 17px; padding: 0 3px; border-radius: 4px; border: 1.5px solid var(--spk-idle); color: var(--spk-idle); font: 700 .6rem/14px var(--font); font-style: normal; text-align: center; letter-spacing: .02em; }
+.sp.direct { background: var(--on); border-color: var(--on); color: var(--accent-text); box-shadow: 0 0 6px var(--on-glow); }
+.sp.virtual { background: none; border: 2px dotted var(--spk-virtual); color: var(--spk-virtual); line-height: 13px; box-shadow: none; }
+.sp.top { border-radius: 9px; }
+.sp.sub { border-radius: 9px; min-width: 32px; }
+.couch { position: absolute; left: 50%; top: 63%; transform: translate(-50%, -50%); width: 25%; height: auto; overflow: visible; }
+.couch rect { fill: var(--btn); stroke: var(--muted); stroke-width: 1.5; }

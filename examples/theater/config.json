@@ -1,0 +1,35 @@
+{
+  "page": "examples/theater",
+  "port": 8765,
+  "devices": [
+    {
+      "type": "denon",
+      "host": "192.0.2.10",
+      "maxDb": 3.0,
+      "inputs": {"str": "SIMPLAY", "bd": "SIBD"},
+      "inputLabels": {"MPLAY": "Streaming", "BD": "Blu-ray"},
+      "switches": {
+        "dolby": ["MSDOLBY DIGITAL", "MSAUTO"],
+        "ces": ["PSCES ON", "PSCES OFF"],
+        "cinemaeq": ["PSCINEMA EQ.ON", "PSCINEMA EQ.OFF"],
+        "dialog": ["PSDEH MED", "PSDEH OFF"]
+      },
+      "presetSwitch": "center",
+      "levels": {
+        "subs": {"query": ["PSSWL ?", "PSSWL2 ?"],
+                 "until": "PSSWL \\d{2,3}\\r.*PSSWL2 \\d{2,3}\\r|PSSWL2 \\d{2,3}\\r.*PSSWL \\d{2,3}\\r",
+                 "channels": ["PSSWL", "PSSWL2"]},
+        "surrounds": {"query": ["CV?"], "until": "CVEND\\r", "channels": ["CVSL", "CVSR", "CVSBL", "CVSBR"]},
+        "shakers": {"query": ["CVTTR ?"], "until": "CVTTR \\d{2,3}\\r", "channels": ["CVTTR"]}
+      }
+    },
+    {"type": "pjlink", "host": "192.0.2.11"},
+    {
+      "type": "android_tv",
+      "key": "onn",
+      "adb": "adb",
+      "serial": "192.0.2.12:5555",
+      "homeApps": ["com.spocky.projengmenu", "com.google.android.apps.tv.launcherx"]
+    }
+  ]
+}

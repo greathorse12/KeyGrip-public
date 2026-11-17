@@ -1,0 +1,63 @@
+/* Example theater remote: page layout around the widgets. Laid out for an iPad mini upright (744 × 1133). */
+body { padding: 16px; min-height: 100vh; }
+main { max-width: 760px; margin: 0 auto; display: grid; gap: var(--gap); }
+h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.note { margin: 8px 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
+
+/* Header: what's playing + projector power */
+.now { display: grid; grid-template-columns: auto 1fr 150px; align-items: center; gap: 14px; }
+.poster { width: 48px; height: 72px; border-radius: 6px; background: linear-gradient(160deg, var(--accent) 0%, var(--btn) 100%); box-shadow: 0 6px 18px rgba(0,0,0,.5); display: grid; place-items: center; font-size: 1.4rem; }
+.now h1 { font-family: var(--title-font); font-size: 1.45rem; margin: 0; line-height: 1.15; }
+.now p { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
+.power { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; text-align: left; transition: box-shadow .3s, border-color .3s; }
+.power svg { width: 24px; height: 24px; stroke: var(--muted); flex: none; }
+.power small { display: block; color: var(--muted); font-size: .75rem; }
+.power.on { border-color: var(--on); box-shadow: 0 0 14px 1px var(--on-glow), inset 0 0 10px var(--on-glow); }
+.power.on svg { stroke: var(--on); }
+.power.busy { border-color: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+.power.down { border-color: var(--warn); }
+
+/* Signal row: video | audio | speaker map */
+.signal { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 10px; }
+.stat { background: var(--btn); border: 1px solid var(--card-edge); border-radius: 12px; padding: 10px 12px; }
+.stat span { color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; }
+.stat b { display: block; font-size: 1.05rem; margin: 4px 0 2px; }
+.stat em { font-style: normal; color: var(--muted); font-size: .8rem; display: block; }
+.stat.map { padding: 6px 8px; }
+/* Flags a video signal code that has no label yet, and asks for one */
+.newcode { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: var(--accent-glow); border: 1px solid var(--accent); color: var(--text); font-size: .82rem; line-height: 1.3; }
+.newcode[hidden] { display: none; }
+
+/* Sound switches, side by side */
+.switches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 10px; }
+.toggle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 64px; padding: 6px 4px; font-size: .82rem; line-height: 1.15; }
+.sw { width: 38px; height: 22px; border-radius: 11px; background: var(--off); position: relative; flex: none; transition: background .2s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; }
+.toggle[aria-checked="true"] .sw { background: var(--accent); }
+.toggle[aria-checked="true"] .sw::after { left: 19px; }
+.toggle.busy .sw { animation: pulse 1.6s ease-in-out infinite; }
+
+/* Grey-out below the switches while the center speaker switches */
+.below { position: relative; display: grid; gap: var(--gap); }
+.veil { display: none; }
+.below.busy .veil { display: block; position: absolute; inset: -4px; z-index: 5; border-radius: var(--radius); background: rgba(8, 11, 16, .8); }
+.veil span { position: sticky; top: 40vh; display: block; width: max-content; margin: 120px auto 0; padding: 12px 18px; border-radius: 12px; background: var(--card); border: 1px solid var(--accent); color: var(--text); font-size: 1rem; animation: pulse 1.6s ease-in-out infinite; }
+
+/* Levels: 2 × 2 dials; mute sits in the volume box's corner */
+.levels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mute { position: absolute; top: 8px; right: 8px; width: 44px; min-height: 44px; padding: 0; border-radius: 10px; display: grid; place-items: center; }
+.mute svg { width: 20px; height: 20px; stroke: var(--text); }
+.mute[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); }
+
+/* Player tabs: picking one switches the receiver input */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--card-edge); margin: -14px -14px 14px; }
+.tab { border: 0; border-radius: 0; background: transparent; min-height: 54px; font-size: 1.05rem; color: var(--muted); border-bottom: 3px solid transparent; }
+.tab:first-child { border-top-left-radius: var(--radius); }
+.tab:last-child { border-top-right-radius: var(--radius); }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); background: var(--btn); font-weight: 600; }
+.track { display: flex; justify-content: space-between; color: var(--muted); font-size: .82rem; margin: 0 0 10px; }
+.panel[hidden] { display: none; }
+.search { display: grid; grid-template-columns: 1fr 110px; gap: 10px; margin-top: 10px; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--warn); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.toast.show { opacity: 1; }

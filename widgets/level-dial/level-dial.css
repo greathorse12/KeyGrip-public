@@ -1,0 +1,26 @@
+/* Level dial box: title, value, then the knob the widget adds */
+.lvl { position: relative; background: var(--btn); border: 1px solid var(--card-edge); border-radius: 14px; padding: 10px 12px 12px; text-align: center; }
+.lvl h3 { margin: 0; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lvl .val { font-family: var(--title-font); font-size: 1.9rem; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 2px 0 6px; }
+.lvl .val small { font-family: var(--font); font-size: .8rem; color: var(--muted); margin-left: 3px; }
+.lvl .sub2 { display: block; color: var(--muted); font-size: .72rem; margin-top: -4px; margin-bottom: 4px; }
+
+/* The knob: a pill with a dot that follows the finger */
+.knob { width: 150px; min-height: 56px; margin: 0 auto; border-radius: 32px; background: var(--card); border: 2px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 1.2rem; color: var(--muted); touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.knob b { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: transform .08s; }
+
+/* Big step readout above the knob while the finger is down */
+.bubble { display: none; position: absolute; left: 50%; transform: translate(-50%, -100%); z-index: 2; min-width: 96px; padding: 8px 16px; border-radius: 14px; background: var(--accent); color: var(--accent-text); font: 700 2rem/1.1 var(--title-font); font-variant-numeric: tabular-nums; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.55), 0 0 16px var(--accent-glow); pointer-events: none; }
+.bubble.show { display: block; }
+.bubble.zero { background: var(--btn); color: var(--muted); border: 2px solid var(--muted); }
+
+/* Step scale under the knob; the current step lights up */
+.scale { display: grid; grid-template-columns: repeat(7, 1fr); margin: 6px auto 0; max-width: 300px; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.scale span { color: var(--muted); opacity: .6; border-radius: 6px; }
+.scale span.up { color: var(--text); opacity: 1; }
+.scale span.hit { background: var(--accent); color: var(--accent-text); opacity: 1; }
+
+/* Cooldown after a change: the box glows and ignores taps while the device catches up */
+.lvl.cooling .knob { pointer-events: none; }
+.lvl.cooling::after { content: ""; position: absolute; inset: -1px; border-radius: 14px; pointer-events: none; border: 2px solid var(--accent); background: rgba(8, 11, 16, .55); box-shadow: 0 0 18px 2px var(--accent-glow), inset 0 0 24px var(--accent-glow); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: cool 2s ease-in-out forwards; }
+@keyframes cool { 0% { opacity: 1; } 25% { opacity: .75; } 50% { opacity: 1; } 75% { opacity: .75; } 88% { opacity: 1; } 100% { opacity: 0; } }

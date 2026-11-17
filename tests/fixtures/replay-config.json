@@ -1,0 +1,14 @@
+{
+  "page": "examples/theater",
+  "port": 8766,
+  "bind": "127.0.0.1",
+  "devices": [
+    {"type": "snapshot", "key": "denon", "file": "tests/fixtures/theater-state.json",
+     "actions": ["volume", "mute", "switch", "level", "input"]},
+    {"type": "snapshot", "key": "projector", "file": "tests/fixtures/theater-state.json"},
+    {"type": "snapshot", "key": "onn", "file": "tests/fixtures/theater-state.json"},
+    {"type": "snapshot", "key": "bd", "file": "tests/fixtures/theater-state.json"},
+    {"type": "snapshot", "key": "todos", "file": "tests/fixtures/theater-state.json"},
+    {"type": "snapshot", "key": "pixLabels", "file": "tests/fixtures/theater-state.json"}
+  ]
+}

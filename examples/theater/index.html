@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KeyGrip">
+<title>KeyGrip</title>
+<link rel="stylesheet" href="/widgets/keygrip.css">
+<link rel="stylesheet" href="/widgets/themes/bladerunner.css">
+<link rel="stylesheet" href="/widgets/press-feel/press-feel.css">
+<link rel="stylesheet" href="/widgets/level-dial/level-dial.css">
+<link rel="stylesheet" href="/widgets/jump-dial/jump-dial.css">
+<link rel="stylesheet" href="/widgets/seek-bar/seek-bar.css">
+<link rel="stylesheet" href="/widgets/nav-pad/nav-pad.css">
+<link rel="stylesheet" href="/widgets/transport/transport.css">
+<link rel="stylesheet" href="/widgets/speaker-map/speaker-map.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <!-- What's playing + projector power -->
+  <header class="card now">
+    <div class="poster" id="poster" aria-hidden="true"></div>
+    <div>
+      <h1 id="title">KeyGrip</h1>
+      <p id="subtitle">Connecting…</p>
+    </div>
+    <button class="power" id="power" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+      <span>Projector<small id="power-state">…</small></span>
+    </button>
+  </header>
+
+  <!-- Signal: video | audio | speaker map -->
+  <section class="card" aria-label="Signal">
+    <div class="signal">
+      <div class="stat"><span>Video</span><b id="video">—</b><em id="video-sub">&nbsp;</em></div>
+      <div class="stat"><span>Audio</span><b id="audio">—</b><em id="audio-sub">&nbsp;</em></div>
+      <div class="stat map"><div id="room"></div></div>
+    </div>
+    <p class="newcode" id="newcode" hidden></p>
+  </section>
+
+  <!-- Sound switches -->
+  <section class="card switches" aria-label="Sound">
+    <button class="toggle" role="switch" aria-checked="false" data-switch="dolby"><span>Dolby Surround</span><span class="sw" aria-hidden="true"></span></button>
+    <button class="toggle" role="switch" aria-checked="false" data-switch="center" title="Off = Speaker Preset 2 (no center, no room correction)"><span>Center speaker</span><span class="sw" aria-hidden="true"></span></button>
+    <button class="toggle" role="switch" aria-checked="false" data-switch="ces"><span>Center Spread</span><span class="sw" aria-hidden="true"></span></button>
+    <button class="toggle" role="switch" aria-checked="false" data-switch="cinemaeq"><span>Cinema EQ</span><span class="sw" aria-hidden="true"></span></button>
+    <button class="toggle" role="switch" aria-checked="false" data-switch="dialog"><span>Dialog Enhancer</span><span class="sw" aria-hidden="true"></span></button>
+  </section>
+
+  <!-- Everything below the switches greys out while the center speaker switches -->
+  <div class="below" id="below">
+  <div class="veil" id="veil" role="status" aria-live="polite"><span id="veil-msg"></span></div>
+
+  <!-- Levels: each box gets a level dial -->
+  <section class="card" aria-labelledby="h-lvl">
+    <h2 id="h-lvl">Levels</h2>
+    <div class="levels">
+      <div class="lvl" id="vol-box">
+        <h3>Volume</h3>
+        <div class="val"><span id="vol">—</span><small>dB</small></div>
+        <button class="mute" id="mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button>
+      </div>
+      <div class="lvl" id="shk-box">
+        <h3>Seat shakers</h3>
+        <div class="val"><span id="shk">—</span><small>dB</small></div>
+        <span class="sub2" id="shk-detail">SUB 4 jack</span>
+      </div>
+      <div class="lvl" id="subs-box">
+        <h3>Subwoofers</h3>
+        <div class="val"><span id="subs">—</span><small>dB</small></div>
+        <span class="sub2" id="subs-detail">&nbsp;</span>
+      </div>
+      <div class="lvl" id="surr-box">
+        <h3>Surrounds</h3>
+        <div class="val"><span id="surr">—</span><small>dB</small></div>
+        <span class="sub2">sides + backs</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Player tabs: picking a tab switches the receiver input -->
+  <section class="card" aria-label="Player">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-str" data-input="str" aria-selected="false" aria-controls="p-str">Streaming</button>
+      <button class="tab" role="tab" id="t-bd" data-input="bd" aria-selected="false" aria-controls="p-bd" hidden>Blu-ray</button>
+    </div>
+    <div class="panel" id="p-bd" role="tabpanel" aria-labelledby="t-bd" hidden>
+      <div class="track"><span id="bd-state">&nbsp;</span><span id="bd-elapsed">&nbsp;</span></div>
+      <div class="transport">
+        <button data-bd="prev" aria-label="Previous chapter">⏮︎</button>
+        <button data-bd="rew" aria-label="Rewind">⏪︎</button>
+        <button data-bd="playpause" class="play" aria-label="Play or pause">⏯︎</button>
+        <button data-bd="ff" aria-label="Fast forward">⏩︎</button>
+        <button data-bd="next" aria-label="Next chapter">⏭︎</button>
+      </div>
+      <svg id="pad-bd" viewBox="0 0 684 420" role="group" aria-label="Disc menu navigation"></svg>
+      <p class="note" id="bd-note">Buttons send infrared through the SwitchBot hub.</p>
+    </div>
+    <div class="panel" id="p-str" role="tabpanel" aria-labelledby="t-str" hidden>
+      <div class="track"><span id="onn-title">&nbsp;</span></div>
+      <div id="seek" hidden></div>
+      <div class="jump" id="jump" hidden><h3>Jump</h3></div>
+      <div class="transport">
+        <button data-onn="prev" aria-label="Previous">⏮︎</button>
+        <button data-onn="rew" aria-label="Rewind">⏪︎</button>
+        <button data-onn="playpause" class="play" aria-label="Play or pause">⏯︎</button>
+        <button data-onn="ff" aria-label="Fast forward">⏩︎</button>
+        <button data-onn="next" aria-label="Next">⏭︎</button>
+      </div>
+      <svg id="pad-str" viewBox="0 0 684 420" role="group" aria-label="Streaming navigation"></svg>
+      <form class="search" id="search">
+        <label class="sr" for="q">Search</label>
+        <input id="q" type="search" placeholder="Search shows and movies">
+        <button data-onn-search>Search</button>
+      </form>
+      <p class="note" id="onn-note" hidden>The streaming box isn't set up yet. Add it to the config, then turn on Settings › System › Developer options › Network debugging on the box.</p>
+    </div>
+  </section>
+  </div>
+
+  <!-- Extra cards from local/web/extras.js, if this house has one -->
+  <div id="extras"></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

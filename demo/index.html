@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KeyGrip widget demo</title>
+<link rel="stylesheet" href="../widgets/keygrip.css">
+<link rel="stylesheet" href="../widgets/themes/bladerunner.css">
+<link rel="stylesheet" href="../widgets/press-feel/press-feel.css">
+<link rel="stylesheet" href="../widgets/level-dial/level-dial.css">
+<link rel="stylesheet" href="../widgets/jump-dial/jump-dial.css">
+<link rel="stylesheet" href="../widgets/seek-bar/seek-bar.css">
+<link rel="stylesheet" href="../widgets/nav-pad/nav-pad.css">
+<link rel="stylesheet" href="../widgets/transport/transport.css">
+<link rel="stylesheet" href="../widgets/speaker-map/speaker-map.css">
+<style>
+  body { padding: 16px; }
+  main { max-width: 760px; margin: 0 auto; display: grid; gap: var(--gap); }
+  h1 { font-family: var(--title-font); font-size: 1.4rem; margin: 0; }
+  h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .intro, .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row button { width: auto; min-height: 40px; font-size: .85rem; }
+  .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .map { height: 170px; background: var(--btn); border: 1px solid var(--card-edge); border-radius: 12px; padding: 6px 8px; }
+  .map .couch { width: 14%; }
+  #log { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; min-height: 1.2em; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header class="card">
+    <h1>KeyGrip widget demo</h1>
+    <p class="intro">Every widget here runs on fake devices in your browser, so nothing is sent anywhere. Try them with a finger on a phone or tablet. That's what they're built for.</p>
+    <div class="row" style="margin-top:10px">
+      <button id="theme">Theme: default</button>
+      <button id="nolen">Switch to an app that hides its length</button>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="h-seek">
+    <h2 id="h-seek">Seek bar + jump dial + transport</h2>
+    <div id="seek"></div>
+    <div class="jump" id="jump"><h3>Jump</h3></div>
+    <div class="transport">
+      <button data-k="prev" aria-label="Previous">⏮︎</button>
+      <button data-k="rew" aria-label="Rewind">⏪︎</button>
+      <button data-k="playpause" class="play" aria-label="Pause">⏸︎</button>
+      <button data-k="ff" aria-label="Fast forward">⏩︎</button>
+      <button data-k="next" aria-label="Next">⏭︎</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-lvl">
+    <h2 id="h-lvl">Level dials</h2>
+    <div class="levels">
+      <div class="lvl" id="vol-box"><h3>Volume</h3><div class="val"><span id="vol">−32.0</span><small>dB</small></div></div>
+      <div class="lvl" id="sub-box"><h3>Subwoofer</h3><div class="val"><span id="sub">+0.0</span><small>dB</small></div></div>
+    </div>
+    <p class="hint">Tap a side for a small step, drag further for bigger ones, slide back to the middle to cancel. The subwoofer dial cools down for 2 s after a change.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-pad">
+    <h2 id="h-pad">Nav pad</h2>
+    <svg id="pad" viewBox="0 0 684 420" role="group" aria-label="Navigation"></svg>
+    <p id="log" aria-live="polite">Tap anything: three fast taps send three presses.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-map">
+    <h2 id="h-map">Speaker map</h2>
+    <div class="map"><div id="room"></div></div>
+    <div class="row" style="margin-top:10px">
+      <button data-fmt="stereo">Stereo source</button>
+      <button data-fmt="51">5.1 source</button>
+      <button data-fmt="atmos">Atmos source</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

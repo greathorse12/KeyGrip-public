@@ -1,0 +1,160 @@
+"""KeyGrip server: serves your remote page and passes its commands to the devices in your config.
+
+Run:   python -I server/keygrip.py                     (reads local/config.json)
+       python -I server/keygrip.py --config my.json
+Then open http://<this-computer>:8765/ on the phone or tablet.
+
+Standard library only. Home network only: there is no login, so never expose the port to the internet.
+"""
+import argparse
+import importlib
+import importlib.util
+import json
+import mimetypes
+import sys
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))   # python -I leaves the script's own folder off the import path
+
+mimetypes.add_type("text/javascript", ".js")   # Windows can map .js to text/plain, which breaks modules
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/svg+xml", ".svg")
+# Only page files go out, so a config or a script sitting next to a page is never served
+WEB_FILES = {".html", ".js", ".css", ".svg", ".png", ".jpg", ".webp", ".gif", ".ico", ".woff2"}
+
+
+def load_device(spec):
+    """A device type is a module in server/devices, or a file in local/devices (your own, never committed)."""
+    kind = spec["type"]
+    local = ROOT / "local" / "devices" / f"{kind}.py"
+    if local.is_file():
+        s = importlib.util.spec_from_file_location(f"local_devices.{kind}", local)
+        mod = importlib.util.module_from_spec(s)
+        s.loader.exec_module(mod)
+    else:
+        mod = importlib.import_module(f"devices.{kind}")
+    return mod.Device(spec)
+
+
+class App:
+    def __init__(self, config):
+        self.config = config
+        self.devices = [load_device(spec) for spec in config.get("devices", [])]
+        self.state = {d.key: None for d in self.devices}
+        self.routes = {}
+        for d in self.devices:
+            d.publish = (lambda key: lambda value: self.state.__setitem__(key, value))(d.key)
+            for a in d.actions:
+                self.routes[a] = d
+        self.page = (ROOT / config.get("page", "examples/theater")).resolve()
+        # Folders the server may hand out files from: URL prefix -> folder
+        self.static = {"/widgets/": ROOT / "widgets", "/demo/": ROOT / "demo", "/local/": ROOT / "local" / "web"}
+
+    def start(self):
+        for d in self.devices:
+            d.start(self.state)
+
+    def snapshot(self):
+        out = {d.key: d.view(self.state.get(d.key)) for d in self.devices}
+        out["devices"] = [d.key for d in self.devices]
+        out["t"] = time.time()
+        return out
+
+    def act(self, q):
+        dev = self.routes.get(q.get("a", ""))
+        if not dev:
+            return {"ok": False, "error": "unknown command"}
+        try:
+            return dev.act(q)
+        except (OSError, ValueError) as e:
+            return {"ok": False, "error": str(e)[:120]}
+        finally:
+            if dev.reread_after_act:
+                dev.nudge()   # re-read it soon so every screen sees the change
+
+    def file_for(self, path):
+        """Map a URL path to a file, only inside the page folder and the static folders."""
+        if path in ("/", "/index.html"):
+            return self.page / "index.html"
+        for prefix, folder in self.static.items():
+            if path.startswith(prefix):
+                base, rel = folder.resolve(), path[len(prefix):] or "index.html"
+                break
+        else:
+            base, rel = self.page, path.lstrip("/")
+        rel = urllib.parse.unquote(rel)
+        # Plain relative names only: no drive letters, backslashes, network paths or "..", checked
+        # before the disk is touched (a \\host\share path would make Windows reach out to that host)
+        if ":" in rel or "\\" in rel or rel.startswith("/") or "//" in rel or ".." in rel.split("/"):
+            return None
+        f = (base / rel).resolve()
+        if f.is_dir():
+            f = f / "index.html"
+        ok = f.is_file() and f.is_relative_to(base) and f.suffix.lower() in WEB_FILES
+        return f if ok else None
+
+
+def make_handler(app):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def send_body(self, body, ctype, code=200):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def send_json(self, obj, code=200):
+            self.send_body(json.dumps(obj).encode(), "application/json", code)
+
+        def do_GET(self):
+            path = urllib.parse.urlparse(self.path).path
+            if path == "/api/state":
+                self.send_json(app.snapshot())
+                return
+            f = app.file_for(path)
+            if f is None:
+                self.send_json({"error": "not found"}, 404)
+                return
+            ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+            if ctype.startswith("text/") or ctype.endswith(("javascript", "json", "svg+xml")):
+                ctype += "; charset=utf-8"
+            self.send_body(f.read_bytes(), ctype)
+
+        def do_POST(self):
+            url = urllib.parse.urlparse(self.path)
+            if url.path != "/api/act":
+                self.send_json({"error": "not found"}, 404)
+                return
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+            res = app.act(q)
+            self.send_json(res, 200 if res.get("ok") else 409)
+
+    return Handler
+
+
+def main():
+    ap = argparse.ArgumentParser(description="KeyGrip home theater remote server")
+    ap.add_argument("--config", default=str(ROOT / "local" / "config.json"))
+    args = ap.parse_args()
+    cfg_path = Path(args.config)
+    if not cfg_path.is_file():
+        sys.exit(f"No config at {cfg_path}. Copy examples/theater/config.json to local/config.json and edit it.")
+    config = json.loads(cfg_path.read_text(encoding="utf-8"))
+    app = App(config)
+    app.start()
+    port = int(config.get("port", 8765))
+    ThreadingHTTPServer((config.get("bind", "0.0.0.0"), port), make_handler(app)).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

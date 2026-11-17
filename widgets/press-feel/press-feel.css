@@ -1,0 +1,3 @@
+/* Press feel: a short amber flash on the tapped key */
+@keyframes tapflash { from { border-color: var(--glow-text); box-shadow: 0 0 18px 4px var(--glow-soft), inset 0 0 14px var(--glow-soft); } }
+button.sent { animation: tapflash .3s ease-out; }

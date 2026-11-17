@@ -1,0 +1,14 @@
+/* Movie theme: Blade Runner 2049. Only tokens and the backdrop change.
+   Turn it on with <body data-theme="bladerunner"> (the example page also takes ?theme=bladerunner). */
+body[data-theme="bladerunner"] {
+  --bg: #04060c; --card: rgba(10, 18, 32, .82); --card-edge: #12384a; --btn: rgba(14, 28, 46, .92);
+  --text: #d6f6ff; --muted: #7fa9b8; --accent: #ff2a6d; --accent-text: #16000a; --accent-glow: rgba(255, 42, 109, .3);
+  --on: #05d9e8; --on-glow: rgba(5, 217, 232, .45); --off: #23394a;
+  --title-font: Bahnschrift, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 50% at 85% 0%, rgba(255, 42, 109, .25), transparent 60%),
+    radial-gradient(90% 45% at 0% 100%, rgba(245, 166, 35, .16), transparent 60%),
+    var(--bg);
+}
+body[data-theme="bladerunner"] h1 { letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 0 14px rgba(255, 42, 109, .75); }

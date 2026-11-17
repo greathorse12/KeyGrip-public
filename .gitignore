@@ -1,0 +1,17 @@
+# Your house: config, private device parts, page extras, saved data. Never committed.
+local/
+
+# Python
+__pycache__/
+*.pyc
+
+# Android helper build output
+server/devices/android_tv/helper/classes/
+
+# Browser test profiles and screenshots
+.edge-profile/
+.edge-shot-*/
+.scratch-edge/
+shots/
+shots*.png
+*.log

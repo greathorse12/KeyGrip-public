@@ -1,0 +1,20 @@
+/* Nav pad: four arrow wedges around an oval OK, extra keys as corner circles */
+.rpad { display: block; width: 100%; height: auto; margin-top: 12px; -webkit-user-select: none; user-select: none; }
+.rpad.off { opacity: .45; pointer-events: none; }
+.rpad .key { fill: var(--btn); stroke: var(--card-edge); stroke-width: 1; cursor: pointer; outline: none; }
+.rpad .corner { fill: #2a3750; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55)); }
+.rpad .key:focus-visible { stroke: var(--accent); stroke-width: 3; }
+.rpad .fence { stroke: var(--card); stroke-width: 10; stroke-linecap: round; pointer-events: none; }
+.rpad .moat { fill: var(--card); stroke: var(--card-edge); stroke-width: 2; }  /* dead ring: a near-miss does nothing */
+.rpad text { pointer-events: none; text-anchor: middle; dominant-baseline: central; font-family: var(--font); }
+.rpad .glyph { fill: var(--muted); font-size: 34px; }
+.rpad .word { fill: var(--muted); font-size: 16px; font-weight: 600; }
+.rpad .word.stop { fill: var(--text); }
+.rpad .ok-text { fill: var(--glow-text); font-size: 36px; font-weight: 800; letter-spacing: .04em; }
+.rpad .ok-halo { fill: var(--glow-soft); stroke: var(--glow-text); stroke-width: 3; opacity: 0; pointer-events: none; }
+
+/* Press feel on the pad: wedges and corners flash amber; OK glows through its halo */
+@keyframes keyout { from { fill: #3b2f1a; stroke: var(--glow-text); } }
+.rpad .key.sent { animation: keyout .3s ease-out; }
+@keyframes haloout { from { opacity: 1; } to { opacity: 0; } }
+.rpad.ok-sent .ok-halo { animation: haloout .3s ease-out; }

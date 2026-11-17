@@ -1,0 +1,87 @@
+{
+    "denon":  {
+                  "reachable":  true,
+                  "cv":  {
+                             "FL":  0,
+                             "FR":  0,
+                             "SW":  0,
+                             "SW2":  0,
+                             "TTR":  -11.5,
+                             "SL":  -1.5,
+                             "SR":  -1.5,
+                             "SBL":  -1.5,
+                             "SBR":  -1.5,
+                             "C":  0
+                         },
+                  "db":  -15.5,
+                  "mute":  false,
+                  "input":  "MPLAY",
+                  "soundMode":  "STEREO",
+                  "sub1":  -7,
+                  "sub2":  -7,
+                  "ces":  false,
+                  "cinemaeq":  false,
+                  "dialog":  true,
+                  "preset":  "1",
+                  "center":  true,
+                  "shakersOn":  true,
+                  "resIn":  "3840x2160p24",
+                  "resOut":  "---",
+                  "pix":  "11",
+                  "hdrIn":  "HDR10",
+                  "aissig":  "01",
+                  "sampleRate":  "NON",
+                  "audioFormat":  "Dolby Atmos",
+                  "ins":  "22111111111111000000",
+                  "asp":  "22121111000000000000000001100000",
+                  "modeName":  "Dolby Atmos",
+                  "dolby":  false,
+                  "inputLabel":  "Streaming",
+                  "speakers":  {
+                                   "FL":  "direct",
+                                   "FR":  "direct",
+                                   "C":  "direct",
+                                   "SW":  "direct",
+                                   "SL":  "direct",
+                                   "SR":  "direct",
+                                   "SBL":  "direct",
+                                   "SBR":  "direct",
+                                   "TML":  "direct",
+                                   "TMR":  "direct"
+                               },
+                  "maxDb":  3,
+                  "switching":  false
+              },
+    "projector":  "on",
+    "onn":  {
+                "app":  "com.plexapp.android",
+                "playing":  true,
+                "title":  "Blade Runner 2049",
+                "pos":  2460000,
+                "dur":  9840000,
+                "canSeek":  true,
+                "home":  false,
+                "asleep":  false,
+                "age":  0
+            },
+    "bd":  {
+               "reachable":  true,
+               "state":  "paused",
+               "elapsed":  "1:02:13"
+           },
+    "todos":  [
+                  {
+                      "done":  false,
+                      "id":  1,
+                      "text":  "Try the seek bar with Netflix"
+                  },
+                  {
+                      "done":  true,
+                      "id":  2,
+                      "text":  "Label the 4:2:0 signal code"
+                  }
+              ],
+    "pixLabels":  {
+                      "11":  "4:4:4 · 8-bit"
+                  }
+}

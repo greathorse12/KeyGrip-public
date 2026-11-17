@@ -1,0 +1,35 @@
+/* KeyGrip base: design tokens and the plain controls every widget sits on.
+   Load this first, then each widget's own CSS. Themes (themes/*.css) only override the tokens. */
+:root {
+  --bg: #0f141c;
+  --card: #182130;
+  --card-edge: #263247;
+  --btn: #222d40;
+  --text: #e8edf5;
+  --muted: #9aa8bd;
+  --accent: #e0a63a;
+  --accent-text: #1a1206;
+  --accent-glow: rgba(224, 166, 58, .3);
+  --glow-text: #c8913a;               /* dim amber for gold keys and press glow (dark room) */
+  --glow-soft: rgba(200, 145, 58, .35);
+  --on: #3fbf7f;
+  --on-glow: rgba(63, 191, 127, .35);
+  --off: #4a5568;
+  --warn: #ff6b5e;
+  --radius: 16px;
+  --gap: 10px;
+  --tap: 52px;                        /* smallest touch target */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --title-font: var(--font);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-tap-highlight-color: transparent; }
+.card { background: var(--card); border: 1px solid var(--card-edge); border-radius: var(--radius); padding: 14px; }
+button { font: inherit; font-size: 1rem; color: var(--text); background: var(--btn); border: 1px solid var(--card-edge); border-radius: 12px; min-height: var(--tap); padding: 8px 12px; cursor: pointer; width: 100%; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input { font: inherit; color: var(--text); background: var(--btn); border: 1px solid var(--card-edge); border-radius: 12px; padding: 0 14px; min-height: var(--tap); width: 100%; }
+input:disabled { opacity: .45; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@keyframes pulse { 50% { box-shadow: 0 0 16px 2px var(--accent-glow); } }

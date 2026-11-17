@@ -1,0 +1,43 @@
+/* Seek bar: tall bar for jumping anywhere in a video */
+.seek { position: relative; margin: 2px 0 16px; }
+.sk-bar { position: relative; height: 88px; border-radius: 14px; background: var(--btn); border: 1px solid var(--card-edge); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.sk-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #20180a, #4f3a14); }
+.sk-tick { position: absolute; bottom: 0; width: 1px; height: 22%; background: rgba(255, 255, 255, .12); }
+.sk-tick.big { height: 45%; background: rgba(255, 255, 255, .2); }
+.sk-head { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--accent); box-shadow: 0 0 14px 2px var(--accent-glow); }
+.sk-ghost { display: none; position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--muted); opacity: .7; }
+.sk-labels { position: relative; height: 18px; margin-top: 3px; color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.sk-labels span { position: absolute; transform: translateX(-50%); }
+.sk-times { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 6px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; }
+.sk-times b { color: var(--text); font-family: var(--title-font); font-size: 1.25rem; font-weight: 700; }
+.sk-note { margin: 2px 0 0; color: var(--muted); font-size: .76rem; text-align: center; }
+
+/* While dragging: big time above the finger, a hairline down to the exact spot, the old spot dashed */
+.seek.drag .sk-ghost { display: block; }
+.seek.drag .sk-head { width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 10px 2px var(--accent); }
+.sk-line { display: none; position: absolute; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: 0 0 8px var(--accent); pointer-events: none; z-index: 2; }
+.sk-tip { display: none; position: absolute; z-index: 3; transform: translate(-50%, -100%); min-width: 150px; padding: 8px 16px 9px; border-radius: 14px; background: var(--accent); color: var(--accent-text); text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.55), 0 0 16px var(--accent-glow); pointer-events: none; }
+.sk-tip b { display: block; font: 700 2.1rem/1.05 var(--title-font); font-variant-numeric: tabular-nums; }
+.sk-tip small { display: block; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.sk-tip .zone { display: inline-block; margin-top: 5px; padding: 1px 8px; border-radius: 8px; background: rgba(0,0,0,.18); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.sk-tip.cancel { background: var(--btn); color: var(--muted); border: 2px solid var(--muted); }
+.seek.drag .sk-line, .seek.drag .sk-tip { display: block; }
+
+/* Fine-control lanes: shown above the bar while dragging; slide up for slower, finer movement */
+.sk-lanes { display: none; position: absolute; left: -6px; right: -6px; height: 150px; z-index: 1; pointer-events: none; border-radius: 14px 14px 0 0; background: rgba(12, 16, 23, .97); box-shadow: 0 -10px 30px rgba(0,0,0,.6); overflow: hidden; }
+.seek.drag .sk-lanes { display: block; }
+.sk-lanes div { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(255,255,255,.16); color: var(--muted); font-size: .74rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px; opacity: .7; }
+.sk-lanes div.on { background: rgba(224, 166, 58, .12); color: var(--accent); opacity: 1; }
+
+/* No length from the app: the bar is a window, 30 min either side of now */
+.sk-more { display: none; position: absolute; top: 0; bottom: 0; width: 64px; pointer-events: none; color: var(--muted); font-size: 1.6rem; line-height: 88px; }
+.sk-more.l { left: 0; padding-left: 10px; background: linear-gradient(90deg, var(--btn), transparent); }
+.sk-more.r { right: 0; padding-right: 10px; text-align: right; background: linear-gradient(270deg, var(--btn), transparent); }
+.seek.nolen .sk-more.r, .seek.nolen.past .sk-more.l { display: block; }
+.seek.nolen .sk-fill { background: linear-gradient(90deg, transparent, #4f3a14 70%); }
+
+/* Busy after a jump: pulses and ignores touches until the player catches up */
+@keyframes busypulse { from { box-shadow: 0 0 6px 1px var(--glow-soft); } to { box-shadow: 0 0 22px 6px var(--glow-soft); } }
+.seek.busy .sk-bar { pointer-events: none; border-color: var(--glow-text); opacity: .75; animation: busypulse .5s ease-in-out infinite alternate; }
+/* Nothing to seek (player on its home screen or asleep): greyed out */
+.seek.dim .sk-bar { opacity: .4; pointer-events: none; }

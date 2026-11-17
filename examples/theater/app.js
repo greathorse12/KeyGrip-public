@@ -1,0 +1,270 @@
+// Example theater remote: wires the widgets to the devices in local/config.json.
+// Denon receiver (sound + inputs), PJLink projector power, an onn 4K box over adb, and, from the
+// private local/ folder, a Blu-ray player and a to-do list.
+import { press } from "/widgets/press-feel/press-feel.js";
+import { levelDial, cooldown } from "/widgets/level-dial/level-dial.js";
+import { jumpDial } from "/widgets/jump-dial/jump-dial.js";
+import { seekBar } from "/widgets/seek-bar/seek-bar.js";
+import { navPad } from "/widgets/nav-pad/nav-pad.js";
+import { showPlayPause } from "/widgets/transport/transport.js";
+import { speakerMap } from "/widgets/speaker-map/speaker-map.js";
+
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+if (qs.get("theme")) document.body.dataset.theme = qs.get("theme");
+
+let S = null;          // last state from the server
+const hold = {};       // things the user just changed: ignore polls for a moment so they don't flicker back
+const held = key => (hold[key] || 0) > Date.now();
+const fmt = (n, sign = true) => (n > 0 && sign ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1);
+const has = key => !!(S && S.devices && S.devices.includes(key));
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2500);
+}
+async function act(params, key, quiet = false) {
+  if (key) hold[key] = Date.now() + 2500;
+  try {
+    const r = await fetch("/api/act?" + new URLSearchParams(params), { method: "POST" });
+    const j = await r.json();
+    if (!j.ok && !quiet) toast(j.error || "The device didn't take that");
+    return j;
+  } catch { if (!quiet) toast("Can't reach the theater PC"); }
+}
+window.KeyGrip = { act, toast };   // for local/web/extras.js
+
+// ---- Widgets ----
+const room = speakerMap($("room"), [
+  { id: "SW", label: "SW1", x: 9, y: 11, kind: "sub" }, { id: "FL", x: 25, y: 11 }, { id: "C", x: 50, y: 11 },
+  { id: "FR", x: 75, y: 11 }, { id: "TML", x: 34, y: 36, kind: "top" }, { id: "TMR", x: 66, y: 36, kind: "top" },
+  { id: "SL", x: 8, y: 60 }, { id: "SR", x: 92, y: 60 }, { id: "SBL", x: 25, y: 89 },
+  { id: "SW", label: "SW2", x: 50, y: 89, kind: "sub" }, { id: "SBR", x: 75, y: 89 },
+]);
+
+const APP_NAMES = { "com.netflix.ninja": "Netflix", "com.hulu.livingroomplus": "Hulu", "com.amazon.amazonvideo.livingroom": "Prime Video" };
+const seek = seekBar($("seek"), {
+  send: (key, ms) => act({ a: "onn", key, ms }),
+  notify: toast,
+  appName: app => APP_NAMES[app] || "This app",
+  linked: [$("jump")],
+});
+jumpDial($("jump"), { enabled: () => seek.on, target: d => seek.cap(seek.now() + d), onJump: d => seek.jump(d) });
+
+const dialLabel = name => `${name}. Tap right side to raise, left to lower. Drag further for bigger steps; drag back to the middle to cancel.`;
+const clampLvl = v => Math.max(-12, Math.min(12, v));
+levelDial($("vol-box"), { steps: [2, 4, 6], label: dialLabel("Volume"), onChange: delta => {
+  const d = S && S.denon;
+  if (d && d.db !== undefined) $("vol").textContent = fmt(delta > 0 ? Math.min(d.db + delta, d.maxDb) : d.db + delta, false);
+  act({ a: "volume", delta }, "vol");
+} });
+levelDial($("shk-box"), { steps: [1, 2, 3], label: dialLabel("Seat shakers"), onChange: delta => {
+  const cv = S && S.denon && S.denon.cv;
+  if (cv && "TTR" in cv) $("shk").textContent = fmt(clampLvl(cv.TTR + delta));
+  cooldown($("shk-box"));
+  act({ a: "level", name: "shakers", delta }, "shk");
+} });
+levelDial($("subs-box"), { steps: [1, 2, 3], label: dialLabel("Subwoofers"), onChange: delta => {
+  const d = S && S.denon;
+  if (d && d.sub1 !== undefined) $("subs").textContent = fmt((clampLvl(d.sub1 + delta) + clampLvl(d.sub2 + delta)) / 2);
+  cooldown($("subs-box"));
+  act({ a: "level", name: "subs", delta }, "subs");
+} });
+levelDial($("surr-box"), { steps: [1, 2, 3], label: dialLabel("Surrounds"), onChange: delta => {
+  const cv = S && S.denon && S.denon.cv;
+  if (cv && "SL" in cv) $("surr").textContent = fmt(clampLvl(cv.SL + delta));
+  cooldown($("surr-box"));
+  act({ a: "level", name: "surrounds", delta }, "surr");
+} });
+
+navPad($("pad-str"), { corners: { tr: ["home", "Home"], bl: ["back", "Back"] }, onKey: key => act({ a: "onn", key }) });
+navPad($("pad-bd"), { corners: { tr: ["home", "Menu"], bl: ["back", "Back"], br: ["stop", "Stop"] }, onKey: key => act({ a: "bd", key }) });
+
+// ---- Center switch: grey out everything below it until the receiver has switched and the subs are back ----
+let switchingHere = false;
+function showSwitching(on) {
+  const below = $("below"), center = document.querySelector('[data-switch="center"]');
+  if (below.classList.contains("busy") === on) return;
+  below.classList.toggle("busy", on);
+  below.inert = on;
+  center.disabled = on;
+  center.classList.toggle("busy", on);
+  $("veil-msg").textContent = on ? "Switching center speaker…" : "";
+}
+
+// Video signal detail from the Denon. SSINFSIGPIX is undocumented: 2 digits [chroma][bit-depth],
+// calibrated on one signal (4:4:4/12-bit = "33"); gamut is inferred from HDR. Confirm as content varies.
+const PIX_CHROMA = { "0": "RGB", "1": "4:2:0", "2": "4:2:2", "3": "4:4:4" };
+const PIX_DEPTH = { "1": "8-bit", "2": "10-bit", "3": "12-bit", "4": "16-bit" };
+function videoDetail(d, known) {
+  const parts = [], pix = d.pix || "";
+  if (known && known[pix]) {
+    parts.push(known[pix]);                    // a confirmed label
+  } else if (pix.length >= 2) {
+    const c = PIX_CHROMA[pix[0]], b = PIX_DEPTH[pix[1]];   // best guess until confirmed
+    if (c) parts.push(c);
+    if (b) parts.push(b);
+    if (!c && !b) parts.push("sig " + pix);   // unknown code: show raw so a wrong guess is visible
+  }
+  const hdr = (d.hdrIn || "").replace(/-+/, "");
+  if (hdr) parts.push(/SDR/i.test(hdr) ? "BT.709" : "BT.2020");
+  return parts.join(" · ") || " ";
+}
+
+// ---- Render ----
+function render(st) {
+  S = st;
+  const d = st.denon || {};
+  showSwitching(switchingHere || (!!d.switching && !held("veil")));   // also covers a switch started from another screen
+  // Projector
+  const p = st.projector, pw = $("power");
+  pw.classList.toggle("on", p === "on");
+  pw.classList.toggle("busy", p === "warming" || p === "cooling");
+  pw.classList.toggle("down", p === "unreachable");
+  pw.setAttribute("aria-pressed", String(p === "on" || p === "warming"));
+  $("power-state").textContent = { on: "On", off: "Off", warming: "Warming up", cooling: "Cooling down", unreachable: "Not answering", unknown: "…" }[p] || p || "…";
+  $("t-bd").hidden = !has("bd");   // before the receiver check, so the tab shows even while it's unreachable
+
+  if (!d.reachable) { $("subtitle").textContent = "Can't reach the receiver"; return; }
+  // Header
+  const onn = st.onn || {};
+  const streaming = d.input === "MPLAY", disc = d.input === "BD";
+  $("title").textContent = streaming && onn.title ? onn.title : d.inputLabel || "KeyGrip";
+  $("subtitle").textContent = [streaming && onn.title ? "Streaming" : "", d.modeName].filter(Boolean).join(" · ");
+  $("poster").textContent = disc ? "💿" : streaming ? "📺" : "🎬";
+
+  // Signal
+  const res = (d.resIn || "").replace(/-+/, "").replace(/(\d+)$/, "/$1");
+  const hdr = (d.hdrIn || "").replace(/-+/, "");
+  $("video").textContent = res ? [res, hdr].filter(Boolean).join(" · ") : "No video";
+  const pixKnown = st.pixLabels;   // only when the signal-code logger is in the config
+  $("video-sub").textContent = res ? videoDetail(d, pixKnown) : " ";
+  const pix = d.pix || "", newPix = !!(pixKnown && res && pix && !(pix in pixKnown));
+  $("newcode").hidden = !newPix;
+  if (newPix) $("newcode").textContent =
+    `New video signal (code ${pix}) — open the Denon's Info screen and add its Color Space + Pixel Depth to local/pix_labels.json.`;
+  $("audio").textContent = d.audioFormat || "—";
+  $("audio-sub").textContent = [d.modeName, d.sampleRate && d.sampleRate !== "NON" ? d.sampleRate : ""].filter(Boolean).join(" · ") || " ";
+  room(d.speakers);
+
+  // Switches
+  for (const b of document.querySelectorAll("[data-switch]")) {
+    const k = b.dataset.switch;
+    if (!held("sw-" + k) && k in d) b.setAttribute("aria-checked", String(!!d[k]));
+  }
+
+  // Levels
+  if (!held("vol") && d.db !== undefined) $("vol").textContent = fmt(d.db, false);
+  if (!held("mute")) $("mute").setAttribute("aria-pressed", String(!!d.mute));
+  if (d.sub1 !== undefined) {
+    if (!held("subs")) $("subs").textContent = fmt((d.sub1 + d.sub2) / 2);
+    $("subs-detail").textContent = `SW1 ${fmt(d.sub1)} · SW2 ${fmt(d.sub2)}`;
+  }
+  const cv = d.cv || {};
+  if ("SL" in cv && !held("surr")) $("surr").textContent = fmt(cv.SL);
+  if ("TTR" in cv && !held("shk")) $("shk").textContent = fmt(cv.TTR);
+  if (d.shakersOn !== undefined) $("shk-detail").textContent = d.shakersOn ? "SUB 4 jack" : "turned off in Denon";
+
+  // Tabs follow the receiver's input
+  for (const t of document.querySelectorAll(".tab")) {
+    if (held("input")) break;
+    const sel = (t.dataset.input === "str" && streaming) || (t.dataset.input === "bd" && disc);
+    t.setAttribute("aria-selected", String(sel));
+    $(t.getAttribute("aria-controls")).hidden = !sel;
+  }
+  // Streaming controls
+  const onnOk = has("onn");
+  for (const b of document.querySelectorAll("[data-onn], [data-onn-search], #q")) b.disabled = !onnOk;
+  $("pad-str").classList.toggle("off", !onnOk);
+  $("onn-note").hidden = onnOk;
+  $("onn-title").textContent = onn.title ? `${onn.playing ? "▶" : "❚❚"} ${onn.title}` : " ";
+
+  // Blu-ray status
+  const bd = st.bd || {};
+  const bdIcon = { playing: "▶", paused: "❙❙", stopped: "■", "fast-forward": "▶▶", rewinding: "◀◀" }[bd.state] || "";
+  $("bd-state").textContent = bd.reachable === false ? "Player not answering" : bd.state ? `${bdIcon} ${bd.state}` : " ";
+  $("bd-elapsed").textContent = bd.elapsed || " ";
+
+  seek.update(st.onn);
+  const idle = onnOk && (!!onn.home || !!onn.asleep) && !onn.playing;   // home screen, screensaver or asleep
+  for (const b of document.querySelectorAll(".transport [data-onn]")) b.disabled = !onnOk || idle;
+  $("seek").classList.toggle("dim", idle); $("jump").classList.toggle("dim", idle);
+  if (!held("pp-onn")) showPlayPause(document.querySelector('[data-onn="playpause"]'), !!onn.playing);
+  if (!held("pp-bd")) showPlayPause(document.querySelector('[data-bd="playpause"]'), bd.state === "playing");
+}
+
+async function poll() {
+  try {
+    const st = await (await fetch("/api/state")).json();
+    render(st);
+    window.dispatchEvent(new CustomEvent("keygrip:state", { detail: st }));
+  } catch { $("subtitle").textContent = "Can't reach the theater PC"; }
+  setTimeout(poll, 1500);
+}
+poll();
+
+// ---- Projector power ----
+$("power").onclick = () => {
+  const turnOn = !(S && (S.projector === "on" || S.projector === "warming"));
+  if (!turnOn && !confirm("Turn the projector off?")) return;
+  act({ a: "projector", on: turnOn ? "1" : "0" });
+  $("power").classList.add("busy");
+};
+
+// ---- Switches ----
+for (const b of document.querySelectorAll("[data-switch]")) {
+  b.onclick = async () => {
+    const on = b.getAttribute("aria-checked") !== "true";
+    b.setAttribute("aria-checked", String(on));
+    if (b.dataset.switch !== "center") {
+      act({ a: "switch", name: b.dataset.switch, on: on ? "1" : "0" }, "sw-" + b.dataset.switch);
+      return;
+    }
+    // The server answers only once the preset has switched and the sub levels are carried over (~3 s)
+    switchingHere = true; showSwitching(true);
+    await act({ a: "switch", name: "center", on: on ? "1" : "0" }, "sw-center");
+    switchingHere = false; showSwitching(false);
+    hold["sw-center"] = hold["veil"] = Date.now() + 1600;   // a poll sent mid-switch may still be stale
+  };
+}
+
+$("mute").onclick = () => {
+  const on = $("mute").getAttribute("aria-pressed") !== "true";
+  $("mute").setAttribute("aria-pressed", String(on));
+  act({ a: "mute", on: on ? "1" : "0" }, "mute");
+};
+
+// ---- Player tabs switch the receiver input ----
+for (const t of document.querySelectorAll(".tab")) {
+  t.onclick = async () => {
+    for (const x of document.querySelectorAll(".tab")) {
+      x.setAttribute("aria-selected", String(x === t));
+      $(x.getAttribute("aria-controls")).hidden = x !== t;
+    }
+    const j = await act({ a: "input", name: t.dataset.input }, "input");
+    // Media keys don't wake a sleeping onn, so picking Streaming wakes it (best effort, no message)
+    if (j && j.ok && t.dataset.input === "str" && has("onn")) act({ a: "onn", key: "wake" }, null, true);
+  };
+}
+
+// ---- Streaming (onn) transport ----
+for (const b of document.querySelectorAll("[data-onn]")) b.onclick = () => {
+  if (b.dataset.onn === "playpause") {
+    const playing = b.getAttribute("aria-label") !== "Pause";
+    showPlayPause(b, playing); hold["pp-onn"] = Date.now() + 2500;
+    seek.setPlaying(playing);
+  }
+  press(b, () => act({ a: "onn", key: b.dataset.onn }));
+};
+$("search").onsubmit = e => { e.preventDefault(); const q = $("q").value.trim(); if (q) act({ a: "onn", key: "search", q }); };
+
+// ---- Blu-ray transport. One button plays or pauses by live state. ----
+for (const b of document.querySelectorAll("[data-bd]")) b.onclick = () => {
+  let key = b.dataset.bd;
+  if (key === "playpause") key = (S && S.bd && S.bd.state === "playing") ? "pause" : "play";
+  if (b.dataset.bd === "playpause") { showPlayPause(b, key === "play"); hold["pp-bd"] = Date.now() + 2500; }
+  press(b, () => act({ a: "bd", key }));
+};
+
+// ---- This house's extras (local/web/extras.js), if any ----
+import("/local/extras.js").catch(() => {});
