@@ -4,7 +4,7 @@ A D-pad drawn as one SVG. Each arrow owns a whole wedge of the pad, split along 
 
 ```js
 import { navPad } from "../nav-pad/nav-pad.js";   // plus nav-pad.css and press-feel.css
-navPad(document.querySelector("svg#pad"), {      // <svg viewBox="0 0 684 420">
+navPad(document.querySelector("svg#pad"), {      // <svg viewBox="0 0 684 504">
   corners: { tr: ["home", "Home"], bl: ["back", "Back"], br: ["stop", "Stop"] },   // tl, tr, bl, br
   onKey: key => send(key),   // "up" | "down" | "left" | "right" | "ok" | a corner key
 });

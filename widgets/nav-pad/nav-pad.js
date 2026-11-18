@@ -6,11 +6,11 @@
 // Every key uses press feel: a quick glow, and repeat taps all go through.
 import { press } from "../press-feel/press-feel.js";
 
-const PAD = { W: 684, H: 420, RX: 150, RY: 100, MOAT: 20, R: 16, CR: 46, FILLET: 7 };
+const PAD = { W: 684, H: 504, RX: 150, RY: 120, MOAT: 20, R: 16, CR: 46, FILLET: 7 };
 // Drawn symbols for corner keys, in a 24-unit box (stroked)
 const ICONS = { back: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" };
 
-// svg: an empty <svg class="rpad" viewBox="0 0 684 420">.
+// svg: an empty <svg class="rpad" viewBox="0 0 684 504">.
 // corners: {tl|tr|bl|br: [key, label, size]} (size scales the key, default 1). onKey(key): called on every press with up/down/left/right/ok or a corner key.
 export function navPad(svg, { corners = {}, onKey }) {
   const { W, H, RX, RY, MOAT, R, CR } = PAD, CX = W / 2, CY = H / 2;
@@ -89,7 +89,7 @@ export function navPad(svg, { corners = {}, onKey }) {
   // Oval OK: the same dim amber-to-black as the play/pause key; it glows through a halo on top
   el("ellipse", { class: "moat", cx: CX, cy: CY, rx: RX + MOAT, ry: RY + MOAT }, svg);
   const grad = el("radialGradient", { id: svg.id + "-gold", cx: "50%", cy: "50%", r: "71%" }, svg.querySelector("defs"));
-  for (const [o, c] of [["0%", "#0c0803"], ["40%", "#1d1406"], ["70%", "#3d2a0d"], ["100%", "#8a6224"]]) el("stop", { offset: o, "stop-color": c }, grad);
+  for (const [o, c] of [["0%", 0], ["40%", 1], ["70%", 2], ["100%", 3]]) el("stop", { offset: o, style: `stop-color: var(--gold-${c})` }, grad);
   const ok = el("ellipse", { class: "ok", cx: CX, cy: CY, rx: RX, ry: RY, fill: `url(#${svg.id}-gold)`, style: "cursor:pointer;outline:none" }, svg);
   wire(ok, "ok", "Select", svg, "ok-sent");
   el("ellipse", { class: "ok-halo", cx: CX, cy: CY, rx: RX - 2, ry: RY - 2 }, svg);

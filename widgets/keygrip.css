@@ -10,8 +10,10 @@
   --accent: #e0a63a;
   --accent-text: #1a1206;
   --accent-glow: rgba(224, 166, 58, .3);
-  --glow-text: #c8913a;               /* dim amber for gold keys and press glow (dark room) */
-  --glow-soft: rgba(200, 145, 58, .35);
+  --glow-text: #de8838;               /* dim orange for gold keys and press glow (dark room) */
+  --glow-soft: rgba(222, 136, 56, .35);
+  /* Gold keys (play/pause, OK): centre to rim */
+  --gold-0: #0e0703; --gold-1: #231106; --gold-2: #4d260b; --gold-3: #a95c20;
   --on: #3fbf7f;
   --on-glow: rgba(63, 191, 127, .35);
   --off: #4a5568;
