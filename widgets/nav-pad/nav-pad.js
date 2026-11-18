@@ -6,7 +6,7 @@
 // Every key uses press feel: a quick glow, and repeat taps all go through.
 import { press } from "../press-feel/press-feel.js";
 
-const PAD = { W: 684, H: 420, RX: 150, RY: 100, MOAT: 14, R: 16, CR: 46 };
+const PAD = { W: 684, H: 420, RX: 150, RY: 100, MOAT: 14, R: 16, CR: 46, FILLET: 7 };
 // Drawn symbols for corner keys, in a 24-unit box (stroked)
 const ICONS = { back: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" };
 
@@ -30,10 +30,34 @@ export function navPad(svg, { corners = {}, onKey }) {
     node.addEventListener("click", go);
     node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   };
+  // Pad outline, clockwise from the top-left corner. A plain corner is rounded. A corner with a key
+  // is cut away around the key's dead ring, and the cut meets each edge through a small fillet,
+  // so the wedges never end in a sharp point.
   const clip = el("clipPath", { id: svg.id + "-clip" }, el("defs", {}, svg));
-  const rc = pos => corners[pos] ? CR : R;
-  const [a, b, c, d] = ["tl", "tr", "br", "bl"].map(rc);
-  el("path", { d: `M${a},0H${W - b}A${b},${b} 0 0 1 ${W},${b}V${H - c}A${c},${c} 0 0 1 ${W - c},${H}H${d}A${d},${d} 0 0 1 0,${H - d}V${a}A${a},${a} 0 0 1 ${a},0Z` }, clip);
+  const RM = CR + MOAT, F = PAD.FILLET;
+  const ALONG = CR + Math.sqrt((RM + F) ** 2 - (CR - F) ** 2);   // fillet's distance from the corner along an edge
+  const arc = (r, [cx, cy], [x0, y0], [x1, y1]) =>   // short arc from the current point around (cx, cy)
+    `A${r},${r} 0 0 ${(x0 - cx) * (y1 - cy) - (y0 - cy) * (x1 - cx) > 0 ? 1 : 0} ${x1.toFixed(2)},${y1.toFixed(2)}`;
+  const toward = ([px, py], [qx, qy], r) => { const l = Math.hypot(qx - px, qy - py); return [px + (qx - px) * r / l, py + (qy - py) * r / l]; };
+  const CORNER = { tl: [0, 0, 1, 1], tr: [W, 0, -1, 1], br: [W, H, -1, -1], bl: [0, H, 1, -1] };
+  let d = "";
+  for (const pos of ["tl", "tr", "br", "bl"]) {
+    const [ox, oy, sx, sy] = CORNER[pos], pt = (u, v) => [ox + sx * u, oy + sy * v];
+    // Clockwise, tl and br are entered along the vertical edge; tr and bl along the horizontal one
+    const vertFirst = pos === "tl" || pos === "br";
+    if (!corners[pos]) {
+      const [p0, p1] = vertFirst ? [pt(0, R), pt(R, 0)] : [pt(R, 0), pt(0, R)];
+      d += `${d ? "L" : "M"}${p0}` + arc(R, pt(R, R), p0, p1);
+      continue;
+    }
+    const key = pt(CR, CR);
+    const fu = pt(ALONG, F), fv = pt(F, ALONG);                      // fillet centres by each edge
+    const eu = pt(ALONG, 0), ev = pt(0, ALONG);                      // where the fillets leave the edges
+    const tu = toward(key, fu, RM), tv = toward(key, fv, RM);        // where they meet the ring
+    const [e0, f0, t0, t1, f1, e1] = vertFirst ? [ev, fv, tv, tu, fu, eu] : [eu, fu, tu, tv, fv, ev];
+    d += `${d ? "L" : "M"}${e0.map(n => n.toFixed(2))}` + arc(F, f0, e0, t0) + arc(RM, key, t0, t1) + arc(F, f1, t1, e1);
+  }
+  el("path", { d: d + "Z" }, clip);
   const g = el("g", { "clip-path": `url(#${svg.id}-clip)` }, svg);
   // Arrow wedges: centre to pad edge, each spanning the pad corner to corner on its side
   const arrows = [["right", -CA, CA, "▶", "Right"], ["down", CA, 180 - CA, "▼", "Down"], ["left", 180 - CA, 180 + CA, "◀", "Left"], ["up", 180 + CA, 360 - CA, "▲", "Up"]];
@@ -52,7 +76,6 @@ export function navPad(svg, { corners = {}, onKey }) {
   const POS = { tl: [CR, CR], tr: [W - CR, CR], bl: [CR, H - CR], br: [W - CR, H - CR] };
   for (const [pos, [key, label]] of Object.entries(corners)) {
     const [x, y] = POS[pos];
-    el("circle", { class: "moat", cx: x, cy: y, r: CR + MOAT }, g);
     wire(el("circle", { class: "key corner", cx: x, cy: y, r: CR }, svg), key, label.replace("\n", " "));
     if (ICONS[key]) {
       const s = 44 / 24;
@@ -62,9 +85,9 @@ export function navPad(svg, { corners = {}, onKey }) {
     const lines = label.split("\n"), t = el("text", { x, y, class: "word" + (key === "stop" ? " stop" : "") }, svg);
     lines.forEach((line, i) => el("tspan", { x, dy: i === 0 ? `${-(lines.length - 1) * 0.55}em` : "1.1em" }, t).textContent = line);
   }
-  // Oval OK: dim amber rim fading to black; it glows through a halo on top
+  // Oval OK: the same dim amber-to-black as the play/pause key; it glows through a halo on top
   el("ellipse", { class: "moat", cx: CX, cy: CY, rx: RX + MOAT, ry: RY + MOAT }, svg);
-  const grad = el("radialGradient", { id: svg.id + "-gold", cx: "50%", cy: "50%", r: "50%" }, svg.querySelector("defs"));
+  const grad = el("radialGradient", { id: svg.id + "-gold", cx: "50%", cy: "50%", r: "71%" }, svg.querySelector("defs"));
   for (const [o, c] of [["0%", "#0c0803"], ["40%", "#1d1406"], ["70%", "#3d2a0d"], ["100%", "#8a6224"]]) el("stop", { offset: o, "stop-color": c }, grad);
   const ok = el("ellipse", { class: "ok", cx: CX, cy: CY, rx: RX, ry: RY, fill: `url(#${svg.id}-gold)`, style: "cursor:pointer;outline:none" }, svg);
   wire(ok, "ok", "Select", svg, "ok-sent");
