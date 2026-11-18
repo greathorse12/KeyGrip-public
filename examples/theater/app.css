@@ -71,3 +71,4 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .seekkey .pips i.on { background: var(--accent); }
 .seekkey[data-bd="ff"] .pips { left: 30%; }   /* the play circle covers the inner edge */
 .seekkey[data-bd="rew"] .pips { right: 30%; }
+.aux .sym svg { display: block; margin: auto; }

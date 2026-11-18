@@ -192,7 +192,6 @@ function render(st) {
   if (!held("pp-onn")) showPlayPause(document.querySelector('[data-onn="playpause"]'), !!onn.playing);
   bdSeekCheck(bd);
   if (!held("pp-bd")) showPlayPause(document.querySelector('[data-bd="playpause"]'), bd.state === "playing" && !bdSeek.dir);
-  $("bd-aux-power").textContent = bdOff(bd) ? "Power on" : "Power";
 }
 
 async function poll() {
@@ -266,9 +265,9 @@ $("search").onsubmit = e => { e.preventDefault(); const q = $("q").value.trim();
 // In slow motion the player ignores the other direction, so that key greys out.
 // Play or Pause ends either mode. The player doesn't report the speed, so the page counts presses.
 const BD_SEEK_ICONS = {
-  fast: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M2 5v14l9-7zM12 5v14l9-7z"/></svg>',
-  // A hollow arrow with a dotted trail, so it can't be mistaken for the chapter-skip keys
-  slow: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><circle cx="2.5" cy="12" r="1.5"/><circle cx="7" cy="12" r="1.5"/><path d="M11 5.5v13l10-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  fast: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M3 5v14l10-7zM11 5v14l10-7z"/></svg>',
+  // Slow motion = the pause bar joined to the play arrow
+  slow: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><rect x="3" y="5" width="3.2" height="14" rx="1"/><path d="M9 5v14l11-7z"/></svg>',
 };
 const bdSeek = { dir: null, kind: null, level: 0, until: 0, active: false };
 const bdOff = bd => bd.reachable === false || bd.state === "off";
