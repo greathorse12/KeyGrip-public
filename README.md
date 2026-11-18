@@ -31,6 +31,20 @@ The repo ships one complete, working example, the remote for the author's own th
 
 Why each one behaves the way it does, with the tuned numbers: [docs/DESIGN.md](docs/DESIGN.md).
 
+### In motion
+
+Seek bar: drag to a spot, slide up to fine-tune, let go to jump.
+
+![The seek bar: dragging to a new time, sliding up for fine control, then letting go](docs/img/seek-bar.gif)
+
+Jump dial: tap for a quick skip, or drag out to a bigger one.
+
+![The jump dial: a tap skips ahead, then a drag out to a five-minute jump](docs/img/jump-dial.gif)
+
+Level dial, set up for volume: drag further for a bigger step, or back to the middle to cancel.
+
+![The level dial raising the volume by 6 dB with one drag, then a second drag cancelled by returning to the middle](docs/img/volume-dial.gif)
+
 ## Try the demo
 
 The demo runs every widget against a fake player and receiver in your browser. Nothing needs to be installed beyond Python:
