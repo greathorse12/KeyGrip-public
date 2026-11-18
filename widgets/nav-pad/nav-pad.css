@@ -4,7 +4,8 @@
 .rpad .key { fill: var(--btn); stroke: none; cursor: pointer; outline: none; }
 .rpad .corner { fill: #2a3750; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55)); }
 .rpad .key:focus-visible { stroke: var(--accent); stroke-width: 3; }
-.rpad .fence { stroke: var(--card); stroke-width: 17; stroke-linecap: round; pointer-events: none; }
+.rpad .fence { stroke: var(--card); stroke-linecap: round; pointer-events: none; }
+.rpad .tip { fill: var(--card); pointer-events: none; }
 .rpad .moat { fill: var(--card); }  /* dead ring: a near-miss does nothing */
 .rpad text { pointer-events: none; text-anchor: middle; dominant-baseline: central; font-family: var(--font); }
 .rpad .glyph { fill: var(--muted); font-size: 34px; }

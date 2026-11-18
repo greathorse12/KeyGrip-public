@@ -6,7 +6,7 @@
 // Every key uses press feel: a quick glow, and repeat taps all go through.
 import { press } from "../press-feel/press-feel.js";
 
-const PAD = { W: 684, H: 504, RX: 150, RY: 120, MOAT: 20, CR: 46, FILLET: 7 };
+const PAD = { W: 684, H: 504, RX: 150, RY: 120, MOAT: 20, FENCE: 17, ROUND: 44, TIP: 10, CR: 46, FILLET: 7 };
 // Drawn symbols for corner keys, in a 24-unit box (stroked)
 const ICONS = { back: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" };
 
@@ -30,9 +30,9 @@ export function navPad(svg, { corners = {}, onKey }) {
     node.addEventListener("click", go);
     node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   };
-  // Pad outline, clockwise from the top-left corner. Each corner is cut away around a ring (the key's
-  // dead ring, or a small one where there's no key), and the cut meets each edge through a small
-  // fillet, so the wedges never end in a sharp point.
+  // Pad outline, clockwise from the top-left corner. A corner with a key is cut away around the key's
+  // dead ring, and the cut meets each edge through a small fillet, so the wedges never end in a
+  // sharp point.
   const clip = el("clipPath", { id: svg.id + "-clip" }, el("defs", {}, svg));
   const F = PAD.FILLET;
   const crOf = pos => CR * (corners[pos][2] || 1);
@@ -45,8 +45,14 @@ export function navPad(svg, { corners = {}, onKey }) {
     const [ox, oy, sx, sy] = CORNER[pos], pt = (u, v) => [ox + sx * u, oy + sy * v];
     // Clockwise, tl and br are entered along the vertical edge; tr and bl along the horizontal one
     const vertFirst = pos === "tl" || pos === "br";
-    // A corner without a key gets the same cut, a ring around the corner point, so all four match
-    const cr = corners[pos] ? crOf(pos) : 0, RM = corners[pos] ? cr + MOAT : 2 * MOAT, key = pt(cr, cr);
+    // A corner without a key is simply rounded, wide enough that the fence meets the curve
+    // nearly square on, so neither wedge ends in a sharp point
+    if (!corners[pos]) {
+      const R = PAD.ROUND, [p0, p1] = vertFirst ? [pt(0, R), pt(R, 0)] : [pt(R, 0), pt(0, R)];
+      d += `${d ? "L" : "M"}${p0}` + arc(R, pt(R, R), p0, p1);
+      continue;
+    }
+    const cr = crOf(pos), RM = cr + MOAT, key = pt(cr, cr);
     const ALONG = cr + Math.sqrt((RM + F) ** 2 - (cr - F) ** 2);   // fillet's distance from the corner along an edge
     const fu = pt(ALONG, F), fv = pt(F, ALONG);                      // fillet centres by each edge
     const eu = pt(ALONG, 0), ev = pt(0, ALONG);                      // where the fillets leave the edges
@@ -67,7 +73,25 @@ export function navPad(svg, { corners = {}, onKey }) {
   }
   for (const [, from] of arrows) {
     const [x1, y1] = at(from, oval(from)), [x2, y2] = at(from, edge(from) + 20);
-    el("line", { class: "fence", x1, y1, x2, y2 }, g);
+    el("line", { class: "fence", x1, y1, x2, y2, "stroke-width": PAD.FENCE }, g);
+  }
+  // Where a fence runs into a rounded (key-less) corner, fill in a small fillet on each side
+  // so neither wedge ends in a point
+  for (const [pos, [ox, oy, sx, sy]] of Object.entries(CORNER)) {
+    if (corners[pos]) continue;
+    const R = PAD.ROUND, f = PAD.TIP, w = PAD.FENCE / 2, c = [ox + sx * R, oy + sy * R];
+    const l = Math.hypot(CX - ox, CY - oy), u = [(CX - ox) / l, (CY - oy) / l];
+    for (const side of [1, -1]) {
+      const n = [-side * u[1], side * u[0]];
+      const v = [ox + (w + f) * n[0] - c[0], oy + (w + f) * n[1] - c[1]], vu = v[0] * u[0] + v[1] * u[1];
+      const s = -vu - Math.sqrt(vu * vu - (v[0] ** 2 + v[1] ** 2) + (R - f) ** 2);
+      const q = [ox + s * u[0] + (w + f) * n[0], oy + s * u[1] + (w + f) * n[1]];       // fillet centre
+      const t1 = [q[0] - f * n[0], q[1] - f * n[1]];                                     // on the fence edge
+      const t2 = toward(c, q, R);                                                         // on the corner curve
+      const [ax, ay] = [t1[0] - 200 * u[0], t1[1] - 200 * u[1]];
+      const out = toward(c, t2, R + 200);
+      el("path", { class: "tip", d: `M${t1.map(n => n.toFixed(2))}L${ax.toFixed(2)},${ay.toFixed(2)}L${out.map(n => n.toFixed(2))}L${t2.map(n => n.toFixed(2))}` + arc(f, q, t2, t1) + "Z" }, g);
+    }
   }
   // Corner keys touch both pad edges, inside a dead ring that separates them from the wedges
   for (const [pos, [key, label]] of Object.entries(corners)) {
