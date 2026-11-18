@@ -4,8 +4,24 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-18
+
+Nav pad and Blu-ray controls reworked after hands-on testing in the theater.
+
 ### Added
 - Docs: starting the server automatically at boot on Windows, macOS and Linux (docs/AUTOSTART.md).
+- Nav pad: corner keys can be sized one by one (`[key, label, size]`); a `back` corner draws the usual U-turn arrow; a `\n` in a label breaks it onto two lines.
+- Theater example, Blu-ray tab: a row of small keys under the D-pad (Power, Eject, Stop, Option, Status, Audio, Subtitle). Power uses separate on and off codes and asks before switching off.
+- Theater example, Blu-ray tab: fast forward and rewind follow the player's state. They show fast-search icons while playing and slow-motion icons while paused, with a five-step speed meter. In slow motion the other direction greys out and play/pause shows Play.
+- Theme tokens for the gold keys (`--gold-0` to `--gold-3`), so play/pause and OK share one set of colours.
+
+### Changed
+- Nav pad: corner keys now form the pad's corners. The pad's edges run into them, with small fillets instead of sharp points. Corners without a key are rounded, and the dividers meet them without sharp tips.
+- Nav pad: 20% taller, wider gaps, no outlines; OK uses the same dim gradient as play/pause, with larger lettering.
+- Gold keys: borderless, and a brighter orange in place of mustard.
+- Level dial: an up-or-down swipe that starts on a dial now scrolls the page and changes nothing. Knobs are narrower on phones, and the example page has wider side margins to scroll on.
+- Play/pause draws its icon instead of using a text symbol. Android showed the symbol as a colour emoji with a stray box beside it.
+- Theater example, Blu-ray tab: Pop up takes the D-pad's lower-right corner; the upper-right corner reads Top Menu.
 
 ## [0.1.0] - 2026-11-17
 
