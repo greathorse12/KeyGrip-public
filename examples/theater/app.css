@@ -61,3 +61,13 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--warn); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .toast.show { opacity: 1; }
+/* Blu-ray: small keys under the D-pad, and the speed pips on the seek keys */
+.aux { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.aux button { min-height: 44px; padding: 4px 2px; font-size: .85rem; color: var(--muted); }
+.seekkey { position: relative; }
+.seekkey svg { display: block; margin: 0 auto; fill: currentColor; }
+.seekkey .pips { position: absolute; left: 0; right: 0; bottom: 7px; display: flex; justify-content: center; gap: 3px; }
+.seekkey .pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--card-edge); }
+.seekkey .pips i.on { background: var(--accent); }
+.seekkey[data-bd="ff"] .pips { left: 30%; }   /* the play circle covers the inner edge */
+.seekkey[data-bd="rew"] .pips { right: 30%; }

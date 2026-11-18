@@ -92,13 +92,22 @@
       <div class="track"><span id="bd-state">&nbsp;</span><span id="bd-elapsed">&nbsp;</span></div>
       <div class="transport">
         <button data-bd="prev" aria-label="Previous chapter">⏮︎</button>
-        <button data-bd="rew" aria-label="Rewind">⏪︎</button>
-        <button data-bd="playpause" class="play" aria-label="Play or pause">⏯︎</button>
-        <button data-bd="ff" aria-label="Fast forward">⏩︎</button>
+        <button data-bd="rew" class="seekkey" aria-label="Rewind"></button>
+        <button data-bd="playpause" class="play" aria-label="Play" data-icon="play"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></button>
+        <button data-bd="ff" class="seekkey" aria-label="Fast forward"></button>
         <button data-bd="next" aria-label="Next chapter">⏭︎</button>
       </div>
       <svg id="pad-bd" viewBox="0 0 684 420" role="group" aria-label="Disc menu navigation"></svg>
-      <p class="note" id="bd-note">Buttons send infrared through the SwitchBot hub.</p>
+      <div class="aux">
+        <button data-bd="power" id="bd-aux-power" aria-label="Blu-ray power">Power</button>
+        <button data-bd="eject">Eject</button>
+        <button data-bd="stop">Stop</button>
+        <button data-bd="option">Option</button>
+        <button data-bd="status">Status</button>
+        <button data-bd="audio">Audio</button>
+        <button data-bd="subtitle">Subtitle</button>
+      </div>
+      <p class="note" id="bd-note">Buttons send infrared through the IR blaster.</p>
     </div>
     <div class="panel" id="p-str" role="tabpanel" aria-labelledby="t-str" hidden>
       <div class="track"><span id="onn-title">&nbsp;</span></div>
@@ -107,7 +116,7 @@
       <div class="transport">
         <button data-onn="prev" aria-label="Previous">⏮︎</button>
         <button data-onn="rew" aria-label="Rewind">⏪︎</button>
-        <button data-onn="playpause" class="play" aria-label="Play or pause">⏯︎</button>
+        <button data-onn="playpause" class="play" aria-label="Play" data-icon="play"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></button>
         <button data-onn="ff" aria-label="Fast forward">⏩︎</button>
         <button data-onn="next" aria-label="Next">⏭︎</button>
       </div>

@@ -78,7 +78,7 @@ levelDial($("surr-box"), { steps: [1, 2, 3], label: dialLabel("Surrounds"), onCh
 } });
 
 navPad($("pad-str"), { corners: { tr: ["home", "Home"], bl: ["back", "Back"] }, onKey: key => act({ a: "onn", key }) });
-navPad($("pad-bd"), { corners: { tr: ["home", "Menu"], bl: ["back", "Back"], br: ["stop", "Stop"] }, onKey: key => act({ a: "bd", key }) });
+navPad($("pad-bd"), { corners: { tr: ["home", "Menu"], bl: ["back", "Back"], br: ["popup", "Pop-up"] }, onKey: key => act({ a: "bd", key }) });
 
 // ---- Center switch: grey out everything below it until the receiver has switched and the subs are back ----
 let switchingHere = false;
@@ -190,7 +190,9 @@ function render(st) {
   for (const b of document.querySelectorAll(".transport [data-onn]")) b.disabled = !onnOk || idle;
   $("seek").classList.toggle("dim", idle); $("jump").classList.toggle("dim", idle);
   if (!held("pp-onn")) showPlayPause(document.querySelector('[data-onn="playpause"]'), !!onn.playing);
-  if (!held("pp-bd")) showPlayPause(document.querySelector('[data-bd="playpause"]'), bd.state === "playing");
+  bdSeekCheck(bd);
+  if (!held("pp-bd")) showPlayPause(document.querySelector('[data-bd="playpause"]'), bd.state === "playing" && !bdSeek.dir);
+  $("bd-aux-power").textContent = bdOff(bd) ? "Power on" : "Power";
 }
 
 async function poll() {
@@ -258,13 +260,74 @@ for (const b of document.querySelectorAll("[data-onn]")) b.onclick = () => {
 };
 $("search").onsubmit = e => { e.preventDefault(); const q = $("q").value.trim(); if (q) act({ a: "onn", key: "search", q }); };
 
+// ---- Blu-ray seek keys. The same two IR codes mean different things by player state:
+//   playing -> fast forward / rewind;  paused -> slow forward / slow back.
+// Each press steps the speed up, five steps at most (the fifth slow step is about normal speed).
+// In slow motion the player ignores the other direction, so that key greys out.
+// Play or Pause ends either mode. The player doesn't report the speed, so the page counts presses.
+const BD_SEEK_ICONS = {
+  fast: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M2 5v14l9-7zM12 5v14l9-7z"/></svg>',
+  // A hollow arrow with a dotted trail, so it can't be mistaken for the chapter-skip keys
+  slow: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><circle cx="2.5" cy="12" r="1.5"/><circle cx="7" cy="12" r="1.5"/><path d="M11 5.5v13l10-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+};
+const bdSeek = { dir: null, kind: null, level: 0, until: 0, active: false };
+const bdOff = bd => bd.reachable === false || bd.state === "off";
+
+function bdSeekReset() { Object.assign(bdSeek, { dir: null, kind: null, level: 0, until: 0, active: false }); showBdSeek(); }
+
+// Keep the count in step with what the player reports. Search and slow states mean a mode is on;
+// once one was seen, playing/paused/stopped means it ended (from here or the handheld remote).
+function bdSeekCheck(bd) {
+  const st = bd.state || "";
+  if (["fast-forward", "rewinding", "slow"].includes(st)) bdSeek.active = true;
+  else if (bdSeek.dir && Date.now() > bdSeek.until) {
+    const ended = bdOff(bd) || st === "stopped" || st === "playing" || (bdSeek.active && st === "paused");
+    if (ended) bdSeekReset();
+  }
+  showBdSeek(st);
+}
+
+function showBdSeek(st = (S && S.bd && S.bd.state) || "") {
+  const kind = bdSeek.kind || (st === "paused" ? "slow" : "fast");
+  for (const b of document.querySelectorAll(".seekkey")) {
+    const dir = b.dataset.bd;
+    if (b.dataset.kind !== kind) {
+      b.innerHTML = BD_SEEK_ICONS[kind] + '<span class="pips" aria-hidden="true">' + "<i></i>".repeat(5) + "</span>";
+      if (dir === "rew") b.firstChild.style.transform = "scaleX(-1)";
+      b.dataset.kind = kind;
+      b.setAttribute("aria-label", (kind === "slow" ? "Slow " : "Fast ") + (dir === "ff" ? "forward" : "back"));
+    }
+    const lvl = bdSeek.dir === dir ? bdSeek.level : 0;
+    b.querySelectorAll(".pips i").forEach((p, i) => p.classList.toggle("on", i < lvl));
+    b.disabled = bdSeek.kind === "slow" && !!bdSeek.dir && bdSeek.dir !== dir;
+  }
+}
+
+function bdSeekPress(dir) {
+  const st = (S && S.bd && S.bd.state) || "";
+  if (!bdSeek.dir) Object.assign(bdSeek, { kind: st === "paused" ? "slow" : "fast", level: 0, active: false });
+  bdSeek.level = bdSeek.dir === dir ? Math.min(5, bdSeek.level + 1) : 1;
+  bdSeek.dir = dir;
+  bdSeek.until = Date.now() + 3000;   // give the player a few polls to report the new mode
+  showBdSeek(st);
+}
+
 // ---- Blu-ray transport. One button plays or pauses by live state. ----
 for (const b of document.querySelectorAll("[data-bd]")) b.onclick = () => {
   let key = b.dataset.bd;
-  if (key === "playpause") key = (S && S.bd && S.bd.state === "playing") ? "pause" : "play";
+  const bd = (S && S.bd) || {};
+  if (key === "playpause") key = (bd.state === "playing" && !bdSeek.dir) ? "pause" : "play";
+  if (key === "power") {
+    if (bdOff(bd)) key = "power_on";
+    else if (confirm("Turn the Blu-ray player off?")) key = "power_off";
+    else return;
+  }
+  if (key === "ff" || key === "rew") bdSeekPress(key);
+  else if (["play", "pause", "stop", "power_on", "power_off"].includes(key)) bdSeekReset();
   if (b.dataset.bd === "playpause") { showPlayPause(b, key === "play"); hold["pp-bd"] = Date.now() + 2500; }
   press(b, () => act({ a: "bd", key }));
 };
+showBdSeek();
 
 // ---- This house's extras (local/web/extras.js), if any ----
 import("/local/extras.js").catch(() => {});

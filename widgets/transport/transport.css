@@ -5,3 +5,4 @@
 .transport .play { position: relative; z-index: 1; justify-self: center; width: 124px; height: 124px; min-height: 0; padding: 0; border-radius: 50%; font-size: 2.6rem;
   background: radial-gradient(ellipse farthest-corner, #0c0803 0%, #1d1406 35%, #3d2a0d 65%, #8a6224 100%); color: var(--glow-text); border-color: #6e4f1d;
   box-shadow: 0 0 0 7px var(--card), 0 8px 22px rgba(0,0,0,.55); }
+.transport .play svg { display: block; margin: auto; fill: currentColor; }
