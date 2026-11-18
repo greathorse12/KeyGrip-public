@@ -77,8 +77,8 @@ levelDial($("surr-box"), { steps: [1, 2, 3], label: dialLabel("Surrounds"), onCh
   act({ a: "level", name: "surrounds", delta }, "surr");
 } });
 
-navPad($("pad-str"), { corners: { tr: ["home", "Home"], bl: ["back", "Back"] }, onKey: key => act({ a: "onn", key }) });
-navPad($("pad-bd"), { corners: { tr: ["home", "Top\nMenu"], bl: ["back", "Back"], br: ["popup", "Pop up"] }, onKey: key => act({ a: "bd", key }) });
+navPad($("pad-str"), { corners: { tr: ["home", "Home", 1.15], bl: ["back", "Back", 1.3] }, onKey: key => act({ a: "onn", key }) });
+navPad($("pad-bd"), { corners: { tr: ["home", "Top\nMenu", 1.15], bl: ["back", "Back", 1.3], br: ["popup", "Pop up", 1.15] }, onKey: key => act({ a: "bd", key }) });
 
 // ---- Center switch: grey out everything below it until the receiver has switched and the subs are back ----
 let switchingHere = false;

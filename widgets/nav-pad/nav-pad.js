@@ -6,12 +6,12 @@
 // Every key uses press feel: a quick glow, and repeat taps all go through.
 import { press } from "../press-feel/press-feel.js";
 
-const PAD = { W: 684, H: 420, RX: 150, RY: 100, MOAT: 14, R: 16, CR: 46, FILLET: 7 };
+const PAD = { W: 684, H: 420, RX: 150, RY: 100, MOAT: 20, R: 16, CR: 46, FILLET: 7 };
 // Drawn symbols for corner keys, in a 24-unit box (stroked)
 const ICONS = { back: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" };
 
 // svg: an empty <svg class="rpad" viewBox="0 0 684 420">.
-// corners: {tl|tr|bl|br: [key, label]}. onKey(key): called on every press with up/down/left/right/ok or a corner key.
+// corners: {tl|tr|bl|br: [key, label, size]} (size scales the key, default 1). onKey(key): called on every press with up/down/left/right/ok or a corner key.
 export function navPad(svg, { corners = {}, onKey }) {
   const { W, H, RX, RY, MOAT, R, CR } = PAD, CX = W / 2, CY = H / 2;
   const NS = "http://www.w3.org/2000/svg";
@@ -34,8 +34,8 @@ export function navPad(svg, { corners = {}, onKey }) {
   // is cut away around the key's dead ring, and the cut meets each edge through a small fillet,
   // so the wedges never end in a sharp point.
   const clip = el("clipPath", { id: svg.id + "-clip" }, el("defs", {}, svg));
-  const RM = CR + MOAT, F = PAD.FILLET;
-  const ALONG = CR + Math.sqrt((RM + F) ** 2 - (CR - F) ** 2);   // fillet's distance from the corner along an edge
+  const F = PAD.FILLET;
+  const crOf = pos => CR * (corners[pos][2] || 1);
   const arc = (r, [cx, cy], [x0, y0], [x1, y1]) =>   // short arc from the current point around (cx, cy)
     `A${r},${r} 0 0 ${(x0 - cx) * (y1 - cy) - (y0 - cy) * (x1 - cx) > 0 ? 1 : 0} ${x1.toFixed(2)},${y1.toFixed(2)}`;
   const toward = ([px, py], [qx, qy], r) => { const l = Math.hypot(qx - px, qy - py); return [px + (qx - px) * r / l, py + (qy - py) * r / l]; };
@@ -50,7 +50,8 @@ export function navPad(svg, { corners = {}, onKey }) {
       d += `${d ? "L" : "M"}${p0}` + arc(R, pt(R, R), p0, p1);
       continue;
     }
-    const key = pt(CR, CR);
+    const cr = crOf(pos), RM = cr + MOAT, key = pt(cr, cr);
+    const ALONG = cr + Math.sqrt((RM + F) ** 2 - (cr - F) ** 2);   // fillet's distance from the corner along an edge
     const fu = pt(ALONG, F), fv = pt(F, ALONG);                      // fillet centres by each edge
     const eu = pt(ALONG, 0), ev = pt(0, ALONG);                      // where the fillets leave the edges
     const tu = toward(key, fu, RM), tv = toward(key, fv, RM);        // where they meet the ring
@@ -73,16 +74,16 @@ export function navPad(svg, { corners = {}, onKey }) {
     el("line", { class: "fence", x1, y1, x2, y2 }, g);
   }
   // Corner keys touch both pad edges, inside a dead ring that separates them from the wedges
-  const POS = { tl: [CR, CR], tr: [W - CR, CR], bl: [CR, H - CR], br: [W - CR, H - CR] };
   for (const [pos, [key, label]] of Object.entries(corners)) {
-    const [x, y] = POS[pos];
-    wire(el("circle", { class: "key corner", cx: x, cy: y, r: CR }, svg), key, label.replace("\n", " "));
+    const cr = crOf(pos), k = cr / CR;
+    const [x, y] = { tl: [cr, cr], tr: [W - cr, cr], bl: [cr, H - cr], br: [W - cr, H - cr] }[pos];
+    wire(el("circle", { class: "key corner", cx: x, cy: y, r: cr }, svg), key, label.replace("\n", " "));
     if (ICONS[key]) {
-      const s = 44 / 24;
-      el("path", { class: "icon", d: ICONS[key], transform: `translate(${x - 22},${y - 22}) scale(${s})` }, svg);
+      const size = 44 * k;
+      el("path", { class: "icon", d: ICONS[key], transform: `translate(${x - size / 2},${y - size / 2}) scale(${size / 24})` }, svg);
       continue;
     }
-    const lines = label.split("\n"), t = el("text", { x, y, class: "word" + (key === "stop" ? " stop" : "") }, svg);
+    const lines = label.split("\n"), t = el("text", { x, y, class: "word" + (key === "stop" ? " stop" : ""), style: `font-size:${18 * k}px` }, svg);
     lines.forEach((line, i) => el("tspan", { x, dy: i === 0 ? `${-(lines.length - 1) * 0.55}em` : "1.1em" }, t).textContent = line);
   }
   // Oval OK: the same dim amber-to-black as the play/pause key; it glows through a halo on top
