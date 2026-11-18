@@ -2,6 +2,7 @@
 //   Tap the right half = small step up, left half = small step down.
 //   Drag sideways = medium step, drag further = large step.
 //   Drag back to the middle = cancel. Nothing is sent until the finger lifts.
+//   A mostly up-or-down swipe is a page scroll, not a turn: the dial drops it and sends nothing.
 // A big bubble above the knob shows the step, because a thumb on the knob hides the scale under it.
 import { stepText } from "../util.js";
 
@@ -17,7 +18,8 @@ export function levelDial(box, { steps, label = "", onChange }) {
   scale.innerHTML = [-lg, -md, -sm, 0, sm, md, lg]
     .map(v => `<span data-d="${v}"${v > 0 ? ' class="up"' : ""}>${stepText(v)}</span>`).join("");
   const cells = scale.querySelectorAll("[data-d]");
-  let x0 = null, side = 1, moved = false, delta = 0;
+  let x0 = null, y0 = 0, side = 1, moved = false, delta = 0;
+  const SLOP = 10;   // px of travel before a touch counts as a drag either way
   const show = dd => {
     for (const c of cells) c.classList.toggle("hit", +c.dataset.d === dd);
     bubble.classList.toggle("show", dd !== null);
@@ -34,13 +36,18 @@ export function levelDial(box, { steps, label = "", onChange }) {
   };
   knob.addEventListener("pointerdown", e => {
     const r = knob.getBoundingClientRect();
-    x0 = e.clientX; moved = false; side = e.clientX >= r.left + r.width / 2 ? 1 : -1;
+    x0 = e.clientX; y0 = e.clientY; moved = false; side = e.clientX >= r.left + r.width / 2 ? 1 : -1;
     delta = stepFor(0); show(delta);
     knob.setPointerCapture(e.pointerId);
   });
   knob.addEventListener("pointermove", e => {
     if (x0 === null) return;
-    const dx = e.clientX - x0;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    // Before a sideways drag has started, a steeper-than-about-40-degree move is a scroll: let it go
+    if (!moved && Math.abs(dy) > SLOP && Math.abs(dy) > Math.abs(dx) * 0.85) {
+      if (knob.hasPointerCapture(e.pointerId)) knob.releasePointerCapture(e.pointerId);
+      return end(false);
+    }
     delta = stepFor(dx); show(delta);
     dot.style.transform = `translateX(${Math.max(-40, Math.min(40, dx / 3))}px)`;
   });

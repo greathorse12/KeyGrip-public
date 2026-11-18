@@ -1,5 +1,5 @@
 /* Example theater remote: page layout around the widgets. Laid out for an iPad mini upright (744 × 1133). */
-body { padding: 16px; min-height: 100vh; }
+body { padding: 16px 22px; min-height: 100vh; }   /* wide side gutters: a safe place to scroll */
 main { max-width: 760px; margin: 0 auto; display: grid; gap: var(--gap); }
 h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
 .note { margin: 8px 0 0; color: var(--muted); font-size: .8rem; text-align: center; }

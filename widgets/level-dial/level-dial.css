@@ -6,7 +6,7 @@
 .lvl .sub2 { display: block; color: var(--muted); font-size: .72rem; margin-top: -4px; margin-bottom: 4px; }
 
 /* The knob: a pill with a dot that follows the finger */
-.knob { width: 150px; min-height: 56px; margin: 0 auto; border-radius: 32px; background: var(--card); border: 2px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 1.2rem; color: var(--muted); touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.knob { width: min(150px, 72%); min-height: 56px; margin: 0 auto; border-radius: 32px; background: var(--card); border: 2px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 1.2rem; color: var(--muted); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
 .knob b { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: transform .08s; }
 
 /* Big step readout above the knob while the finger is down */
