@@ -261,6 +261,15 @@ for (const b of document.querySelectorAll("[data-onn]")) b.onclick = () => {
 // ---- Quick app buttons under the D-pad (the "apps" list in the onn's config) ----
 let appsShown = "";
 const NAMED_APPS = new Set(["com.google.android.youtube.tvmusic"]);
+// Logo sizing: share of the button's area, the widest/tallest a logo may get, and nudges for
+// logos whose thin strokes or empty space make them look smaller than they measure
+const LOGO_AREA = .17, LOGO_MAX_W = .8, LOGO_MAX_H = .5;
+const LOGO_WEIGHT = {
+  "com.disney.disneyplus": 1.35,                            // thin script
+  "com.wbd.stream": .72, "com.hulu.livingroomplus": .8, "com.tubitv": .72,   // heavy bold wordmarks
+  "com.plexapp.android": .85,
+  "com.pbs.video": 1.1, "com.spotify.tv.android": 1.1, "com.google.android.youtube.tvmusic": 1.1,   // circles read small
+};
 function showApps(apps, front) {
   const box = $("apps"), key = JSON.stringify(apps || []);
   if (key !== appsShown) {   // the state poll repeats every 1.5 s; only rebuild on a change
@@ -277,6 +286,11 @@ function showApps(apps, front) {
         s.className = "ico"; s.style.setProperty("--ico", `url("${ico}")`);
         color.className = "ico color"; color.alt = ""; color.src = `icons/${pkg}.color.svg`;
         color.onerror = () => color.remove();
+        // Same visual area for every logo: wide wordmarks get wider, tall marks shorter
+        const a = img.naturalWidth / img.naturalHeight, area = LOGO_AREA * (LOGO_WEIGHT[pkg] || 1);
+        let w = Math.sqrt(area * a), h = Math.sqrt(area / a);
+        const fit = Math.min(1, LOGO_MAX_W / w, LOGO_MAX_H / h);
+        for (const el of [s, color]) { el.style.width = `${w * fit * 100}%`; el.style.height = `${h * fit * 100}%`; }
         b.replaceChildren(s, color);
         if (NAMED_APPS.has(pkg)) {   // icons that don't say what they are get a small name
           const name = document.createElement("small");
