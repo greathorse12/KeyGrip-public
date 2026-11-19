@@ -77,4 +77,7 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 /* App icons are single-colour masks, so they take the button's text colour */
 .apps .ico { width: 72%; height: 44%; flex: none; background: currentColor; mask: var(--ico) center / contain no-repeat; -webkit-mask: var(--ico) center / contain no-repeat; }
 .apps small { font-size: .62rem; line-height: 1; white-space: nowrap; }
-.apps button[aria-current="true"] { color: var(--glow-text); border-color: var(--glow-text); }
+.apps img.ico { object-fit: contain; background: none; mask: none; -webkit-mask: none; display: none; }
+.apps button[aria-current="true"] img.ico { display: block; }
+.apps button[aria-current="true"]:has(img.ico) span.ico { display: none; }
+.apps button[aria-current="true"] { color: var(--text); border-color: var(--muted); }

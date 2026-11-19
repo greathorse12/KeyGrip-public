@@ -260,6 +260,7 @@ for (const b of document.querySelectorAll("[data-onn]")) b.onclick = () => {
 };
 // ---- Quick app buttons under the D-pad (the "apps" list in the onn's config) ----
 let appsShown = "";
+const NAMED_APPS = new Set(["com.google.android.youtube.tvmusic"]);
 function showApps(apps, front) {
   const box = $("apps"), key = JSON.stringify(apps || []);
   if (key !== appsShown) {   // the state poll repeats every 1.5 s; only rebuild on a change
@@ -271,10 +272,17 @@ function showApps(apps, front) {
       // Monochrome icon from icons/<package>.svg; the app's name shows instead if there isn't one
       const img = new Image();
       img.onload = () => {
-        const s = document.createElement("span"), name = document.createElement("small");
+        // Grey icon normally; the app's own colours (icons/<package>.color.svg) while it's on screen
+        const s = document.createElement("span"), color = document.createElement("img");
         s.className = "ico"; s.style.setProperty("--ico", `url("${ico}")`);
-        name.textContent = label; name.setAttribute("aria-hidden", "true");
-        b.replaceChildren(s, name);
+        color.className = "ico color"; color.alt = ""; color.src = `icons/${pkg}.color.svg`;
+        color.onerror = () => color.remove();
+        b.replaceChildren(s, color);
+        if (NAMED_APPS.has(pkg)) {   // icons that don't say what they are get a small name
+          const name = document.createElement("small");
+          name.textContent = label; name.setAttribute("aria-hidden", "true");
+          b.append(name);
+        }
       };
       img.onerror = () => { b.textContent = label; };
       img.src = ico;
