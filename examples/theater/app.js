@@ -270,7 +270,12 @@ function showApps(apps, front) {
       b.dataset.app = pkg; b.setAttribute("aria-label", label); b.title = label;
       // Monochrome icon from icons/<package>.svg; the app's name shows instead if there isn't one
       const img = new Image();
-      img.onload = () => { const s = document.createElement("span"); s.className = "ico"; s.style.setProperty("--ico", `url("${ico}")`); b.replaceChildren(s); };
+      img.onload = () => {
+        const s = document.createElement("span"), name = document.createElement("small");
+        s.className = "ico"; s.style.setProperty("--ico", `url("${ico}")`);
+        name.textContent = label; name.setAttribute("aria-hidden", "true");
+        b.replaceChildren(s, name);
+      };
       img.onerror = () => { b.textContent = label; };
       img.src = ico;
       b.onclick = () => press(b, () => act({ a: "onn", key: "launch", app: pkg }));
