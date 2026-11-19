@@ -4,6 +4,10 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+- Android TV boxes: an `apps` list in the config gives quick-launch buttons; `key=launch&app=<package>` opens one (only apps on the list). State adds `front`, the app on screen.
+- Theater example, Streaming tab: a row of app buttons under the D-pad. The app on screen is lit.
+
 ## [0.2.0] - 2026-11-18
 
 Nav pad and Blu-ray controls reworked after hands-on testing in the theater.

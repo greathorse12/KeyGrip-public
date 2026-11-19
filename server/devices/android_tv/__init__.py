@@ -1,11 +1,16 @@
 """Android TV / Google TV boxes over adb on the network. Built and tested on a Walmart onn 4K Plus.
 
 Config: {"type": "android_tv", "key": "onn", "adb": "adb", "serial": "192.0.2.12:5555",
-         "homeApps": ["com.google.android.apps.tv.launcherx"]}
-State:  {"app", "playing", "title", "pos", "dur", "canSeek", "age", "home", "asleep"}
+         "homeApps": ["com.google.android.apps.tv.launcherx"],
+         "apps": [["com.netflix.ninja", "Netflix"], ["com.google.android.youtube.tv", "YouTube"]]}
+State:  {"app", "playing", "title", "pos", "dur", "canSeek", "age", "home", "asleep", "front", "apps"}
         pos/dur are milliseconds; dur 0 = the app doesn't share its length (Netflix, Hulu, Prime Video).
+        front = the app on screen; apps = the quick-launch list from the config, as [package, label].
 Commands (a=<key>): key=playpause|next|prev|rew|ff|up|down|left|right|ok|home|back|wake,
-                    key=seek&ms=N (go to N ms), key=jump&ms=N (move by N ms), key=search&q=text
+                    key=seek&ms=N (go to N ms), key=jump&ms=N (move by N ms), key=search&q=text,
+                    key=launch&app=<package> (open one of the config's apps)
+List the box's apps with:  adb shell cmd package query-activities --brief -a android.intent.action.MAIN
+                               -c android.intent.category.LEANBACK_LAUNCHER
 
 Turn on network debugging on the box first (Settings > System > Developer options), then accept the
 adb prompt on the TV once.
@@ -159,6 +164,8 @@ class Device(Base):
         self.adb_path = spec["adb"]
         self.serial = spec["serial"]
         self.home_apps = tuple(spec.get("homeApps", ["com.google.android.apps.tv.launcherx"]))
+        self.apps = [list(a) for a in spec.get("apps", [])]
+        self.launchers = {}   # package -> its TV launch activity, looked up on first use
         self.keys = KeyShell(self.adb_path, self.serial)
         self.media = MediaHelper(self)
 
@@ -188,14 +195,35 @@ class Device(Base):
         top = self.adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity; "
                                 "dumpsys power | grep -m1 mWakefulness=")
         best["home"] = any(f" {app}/" in top for app in self.home_apps)
+        m = re.search(r" u0 ([\w.]+)/", top)
+        best["front"] = m.group(1) if m else ""
         # Screensaver (Dreaming) or asleep: the page greys out playback there
         best["asleep"] = "mWakefulness=" in top and "mWakefulness=Awake" not in top
         return best
 
     def view(self, value):
         if value and "read" in value:   # how old the play position is, so the page can move it on by itself
-            return {**value, "age": round((time.time() - value["read"]) * 1000)}
+            value = {**value, "age": round((time.time() - value["read"]) * 1000)}
+        if value is not None and self.apps:
+            value = {**value, "apps": self.apps}
         return value
+
+    def launch(self, pkg):
+        # Only apps from the config, so the page can't start anything else on the box
+        if pkg not in (a[0] for a in self.apps):
+            return {"ok": False, "error": "unknown app"}
+        if pkg not in self.launchers:
+            out = self.adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+                           "-c", "android.intent.category.LEANBACK_LAUNCHER", pkg).split()
+            if not out or "/" not in out[-1]:
+                return {"ok": False, "error": "That app isn't on the TV box"}
+            self.launchers[pkg] = out[-1]
+        self.keys.send("KEYCODE_WAKEUP")
+        if "Error" in self.adb("shell", "am", "start", "-n", self.launchers[pkg]):
+            self.launchers.pop(pkg, None)   # moved or uninstalled: look it up again next time
+            return {"ok": False, "error": "The app didn't open"}
+        self.nudge(1.0)   # re-read soon, so the page shows the new app
+        return {"ok": True}
 
     def act(self, q):
         key = q.get("key")
@@ -218,6 +246,8 @@ class Device(Base):
             if not self.keys.send(*dict.fromkeys(("KEYCODE_WAKEUP", KEYS[key])).keys()):
                 return {"ok": False, "error": "Can't reach the TV box"}
             return {"ok": True}
+        if key == "launch":
+            return self.launch(q.get("app", ""))
         if key == "search":
             self.adb("shell", "am", "start", "-a", "android.search.action.GLOBAL_SEARCH", "--es", "query",
                      q.get("q", "")[:100])

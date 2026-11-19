@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
 
 import keygrip  # noqa: E402
-from devices import denon  # noqa: E402
+from devices import android_tv, denon  # noqa: E402
 
 FIXTURE = "tests/fixtures/theater-state.json"
 
@@ -108,6 +108,32 @@ class ServerRoutes(unittest.TestCase):
         self.assertEqual(code, 409)
         self.assertEqual(res["error"], "unknown command")
 
+
+
+class AndroidTvLaunch(unittest.TestCase):
+    def make(self, resolved):
+        tv = android_tv.Device({"type": "android_tv", "key": "onn", "adb": "adb", "serial": "x",
+                                "apps": [["com.netflix.ninja", "Netflix"]]})
+        tv.calls = []
+        tv.adb = lambda *a: tv.calls.append(a) or (resolved if "resolve-activity" in a else "Starting: Intent")
+        tv.keys.send = lambda *k: True
+        tv.nudge = lambda *a: None
+        return tv
+
+    def test_only_config_apps_open(self):
+        tv = self.make("priority=0\ncom.netflix.ninja/.MainActivity")
+        self.assertEqual(tv.act({"key": "launch", "app": "com.evil.app"}), {"ok": False, "error": "unknown app"})
+        self.assertEqual(tv.calls, [])
+        self.assertEqual(tv.act({"key": "launch", "app": "com.netflix.ninja"}), {"ok": True})
+        self.assertEqual(tv.calls[-1], ("shell", "am", "start", "-n", "com.netflix.ninja/.MainActivity"))
+
+    def test_missing_app(self):
+        tv = self.make("No activity found")
+        self.assertFalse(tv.act({"key": "launch", "app": "com.netflix.ninja"})["ok"])
+
+    def test_state_carries_the_app_list(self):
+        tv = self.make("")
+        self.assertEqual(tv.view({"home": True})["apps"], [["com.netflix.ninja", "Netflix"]])
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,7 +29,9 @@
       "key": "onn",
       "adb": "adb",
       "serial": "192.0.2.12:5555",
-      "homeApps": ["com.spocky.projengmenu", "com.google.android.apps.tv.launcherx"]
+      "homeApps": ["com.spocky.projengmenu", "com.google.android.apps.tv.launcherx"],
+      "apps": [["com.netflix.ninja", "Netflix"], ["com.google.android.youtube.tv", "YouTube"],
+               ["com.disney.disneyplus", "Disney+"], ["com.plexapp.android", "Plex"]]
     }
   ]
 }

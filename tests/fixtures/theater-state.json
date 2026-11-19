@@ -62,7 +62,10 @@
                 "canSeek":  true,
                 "home":  false,
                 "asleep":  false,
-                "age":  0
+                "age":  0,
+                "front":  "com.plexapp.android",
+                "apps":  [["com.netflix.ninja", "Netflix"], ["com.google.android.youtube.tv", "YouTube"],
+                          ["com.disney.disneyplus", "Disney+"], ["com.plexapp.android", "Plex"]]
             },
     "bd":  {
                "reachable":  true,

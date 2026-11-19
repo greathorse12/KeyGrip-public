@@ -178,6 +178,7 @@ function render(st) {
   $("pad-str").classList.toggle("off", !onnOk);
   $("onn-note").hidden = onnOk;
   $("onn-title").textContent = onn.title ? `${onn.playing ? "▶" : "❚❚"} ${onn.title}` : " ";
+  showApps(onnOk ? onn.apps : null, onn.front);
 
   // Blu-ray status
   const bd = st.bd || {};
@@ -257,6 +258,23 @@ for (const b of document.querySelectorAll("[data-onn]")) b.onclick = () => {
   }
   press(b, () => act({ a: "onn", key: b.dataset.onn }));
 };
+// ---- Quick app buttons under the D-pad (the "apps" list in the onn's config) ----
+let appsShown = "";
+function showApps(apps, front) {
+  const box = $("apps"), key = JSON.stringify(apps || []);
+  if (key !== appsShown) {   // the state poll repeats every 1.5 s; only rebuild on a change
+    appsShown = key;
+    box.textContent = "";
+    for (const [pkg, label] of apps || []) {
+      const b = document.createElement("button");
+      b.textContent = label; b.dataset.app = pkg;
+      b.onclick = () => press(b, () => act({ a: "onn", key: "launch", app: pkg }));
+      box.append(b);
+    }
+  }
+  box.hidden = !(apps && apps.length);
+  for (const b of box.children) b.setAttribute("aria-current", String(b.dataset.app === front));
+}
 $("search").onsubmit = e => { e.preventDefault(); const q = $("q").value.trim(); if (q) act({ a: "onn", key: "search", q }); };
 
 // ---- Blu-ray seek keys. The same two IR codes mean different things by player state:

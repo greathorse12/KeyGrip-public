@@ -129,6 +129,7 @@ try {
     check((await text("#title")).length > 0 && (await text("#subtitle")) !== "Connecting…", "page: state rendered (" + await text("#title") + ")");
     check(!(await evaluate(`document.getElementById("seek").hidden`)), "page: seek bar shows for seekable media");
     check(await evaluate(`document.querySelectorAll("#pad-str .key").length === 6`), "page: streaming nav pad built (4 arrows + 2 corners)");
+    check(await evaluate(`document.querySelectorAll("#apps button").length > 0 && !!document.querySelector('#apps [aria-current="true"]')`), "page: app buttons built, the open app marked");
     check(await evaluate(`document.querySelectorAll("#room .sp").length === 11`), "page: speaker map built");
     const extras = await evaluate(`document.querySelectorAll("#todo-list li").length`);
     console.log("info: extras to-do items shown: " + extras);
