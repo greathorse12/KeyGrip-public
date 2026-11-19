@@ -27,6 +27,8 @@ mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
 # Only page files go out, so a config or a script sitting next to a page is never served
 WEB_FILES = {".html", ".js", ".css", ".svg", ".png", ".jpg", ".webp", ".gif", ".ico", ".woff2"}
+EVENT_PING = 15.0     # s: an /api/events stream sends something at least this often
+EVENT_GATHER = 0.05   # s to wait after a change so a burst goes out as one event
 
 
 def load_device(spec):
@@ -47,9 +49,11 @@ class App:
         self.config = config
         self.devices = [load_device(spec) for spec in config.get("devices", [])]
         self.state = {d.key: None for d in self.devices}
+        self.changed = threading.Condition()   # wakes the /api/events streams
+        self.version = 0
         self.routes = {}
         for d in self.devices:
-            d.publish = (lambda key: lambda value: self.state.__setitem__(key, value))(d.key)
+            d.publish = (lambda key: lambda value: self.set_state(key, value))(d.key)
             for a in d.actions:
                 self.routes[a] = d
         self.page = (ROOT / config.get("page", "examples/theater")).resolve()
@@ -59,6 +63,18 @@ class App:
     def start(self):
         for d in self.devices:
             d.start(self.state)
+
+    def set_state(self, key, value):
+        with self.changed:
+            self.state[key] = value
+            self.version += 1
+            self.changed.notify_all()
+
+    def wait_change(self, seen, timeout):
+        """Block until the state moves past version `seen` (or timeout). Returns the current version."""
+        with self.changed:
+            self.changed.wait_for(lambda: self.version != seen, timeout)
+            return self.version
 
     def snapshot(self):
         out = {d.key: d.view(self.state.get(d.key)) for d in self.devices}
@@ -121,6 +137,9 @@ def make_handler(app):
             if path == "/api/state":
                 self.send_json(app.snapshot())
                 return
+            if path == "/api/events":
+                self.stream_events()
+                return
             f = app.file_for(path)
             if f is None:
                 self.send_json({"error": "not found"}, 404)
@@ -129,6 +148,28 @@ def make_handler(app):
             if ctype.startswith("text/") or ctype.endswith(("javascript", "json", "svg+xml")):
                 ctype += "; charset=utf-8"
             self.send_body(f.read_bytes(), ctype)
+
+        def stream_events(self):
+            """Server-sent events: the whole state each time it changes, so screens update at once."""
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            seen, last, sent = -1, None, 0.0
+            try:
+                while True:
+                    seen = app.wait_change(seen, EVENT_PING)
+                    time.sleep(EVENT_GATHER)   # a burst of receiver lines goes out as one event
+                    snap = app.snapshot()
+                    body = json.dumps({k: v for k, v in snap.items() if k != "t"})
+                    # Unchanged state still goes out every EVENT_PING s: the page counts on it to know
+                    # the stream is alive, and a write is how a screen that went away is noticed
+                    if body != last or time.time() - sent >= EVENT_PING:
+                        last, sent = body, time.time()
+                        self.wfile.write(f"data: {json.dumps(snap)}\n\n".encode())
+                        self.wfile.flush()
+            except OSError:
+                pass   # the screen went away
 
         def do_POST(self):
             url = urllib.parse.urlparse(self.path)

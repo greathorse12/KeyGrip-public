@@ -8,18 +8,26 @@ Config (see examples/theater/config.json for a full one):
    "levels": {"subs": {"query": ["PSSWL ?", "PSSWL2 ?"], "until": "...", "channels": ["PSSWL", "PSSWL2"]}}}
 
 Commands (a=...): volume&delta=N, mute&on=1|0, switch&name=X&on=1|0, level&name=X&delta=N, input&name=X
+
+Updates: the server keeps one telnet line open. The receiver sends every change on it the moment it happens
+(and repeats every reply to every open line, so a status read only has to ask). A full status read still
+runs every LINE_POLL s to catch anything missed. While the line is down it falls back to reading every 1 s.
 """
 import re
 import socket
 import threading
 import time
 
-from devices import Base
+from devices import KEEP, Base
 
 VOLUME_STEPS = (-6, -4, -2, 2, 4, 6)   # must match the steps on the page's volume dial
 LEVEL_STEPS = (-3, -2, -1, 1, 2, 3)
 
-STATUS_QUERIES = ["MV?", "MU?", "SI?", "MS?", "PSSWL ?", "PSSWL2 ?", "CV?", "CVTTR ?", "PSCES ?", "PSCINEMA EQ. ?",
+LINE_POLL = 15.0          # s between full status reads while the open line is up
+LINE_QUIET = 3 * LINE_POLL  # nothing heard for this long = the line died without closing; reconnect
+LINE_RETRY = 5.0          # s to wait before reopening a dropped line
+
+STATUS_QUERIES =["MV?", "MU?", "SI?", "MS?", "PSSWL ?", "PSSWL2 ?", "CV?", "CVTTR ?", "PSCES ?", "PSCINEMA EQ. ?",
                   "PSDEH ?", "SPPR ?", "SSINFSIGRES ?", "SSINFSIGHDR ?", "SSINFSIGPIX ?", "SSINFAISFSV ?",
                   "SSINFAISSIG ?", "OPINFINS ?", "OPINFASP ?"]
 
@@ -116,11 +124,15 @@ def parse_status(lines, input_labels=None):
 class Device(Base):
     key = "denon"
     actions = ("volume", "mute", "switch", "level", "input")
-    poll = 1.0
+
+    @property
+    def poll(self):
+        return LINE_POLL if self.line else 1.0
 
     def __init__(self, spec):
         super().__init__(spec)
         self.host = spec["host"]
+        self.port = int(spec.get("port", 23))
         self.max_db = float(spec.get("maxDb", 0.0))
         self.inputs = spec.get("inputs", {})
         self.input_labels = spec.get("inputLabels", {})
@@ -132,10 +144,71 @@ class Device(Base):
         self.urgent = threading.Event()   # set while a command waits for the receiver; the status read steps aside
         self.switching = False
         self.state = {}
+        self.line = None                       # the open telnet line, while it's up
+        self.ask_lock = threading.Lock()
+        self.state_lock = threading.Lock()     # the line and the status read both publish
 
     def start(self, state):
         self.state = state
+        threading.Thread(target=self.listen, daemon=True).start()
         super().start(state)
+
+    # ---------- Open line ----------
+    def listen(self):
+        """Keep one telnet line open and publish each line the receiver sends, as it arrives."""
+        while True:
+            try:
+                with socket.create_connection((self.host, self.port), timeout=3) as s:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+                    s.settimeout(LINE_QUIET)
+                    self.line = s
+                    self.wake.set()   # full read now: anything that changed while the line was down
+                    buf = b""
+                    while chunk := s.recv(8192):
+                        *done, buf = (buf + chunk).split(b"\r")
+                        lines = [ln.decode(errors="replace").strip() for ln in done]
+                        if lines := [ln for ln in lines if ln]:
+                            self.heard(lines)
+            except OSError:
+                pass
+            finally:
+                self.line = None
+            time.sleep(LINE_RETRY)
+
+    def ask(self, cmds):
+        """Send queries on the open line. The answers come back through listen()."""
+        s = self.line
+        if s is None:
+            return
+        try:
+            with self.ask_lock:
+                for c in cmds:
+                    if self.urgent.is_set() or self.switching:
+                        break
+                    s.sendall((c + "\r").encode())
+                    time.sleep(0.06)
+        except OSError:
+            pass   # listen() sees the drop and reconnects
+
+    def heard(self, lines):
+        """Merge status lines into the last state and publish it."""
+        new = parse_status(lines, self.input_labels)
+        with self.state_lock:
+            prev = self.state.get(self.key) or {}
+            # Keep last-known values for everything these lines didn't mention
+            base = prev if prev.get("reachable") else {}
+            cur = {**base, "reachable": True, **new}
+            cv = {**base.get("cv", {}), **new["cv"]}
+            if cv:
+                cur["cv"] = cv
+            else:
+                cur.pop("cv")
+            # SYSDA only arrives when the format changes, so build the map from the merged state
+            if "asp" in cur and "ins" in cur:
+                cur["speakers"] = speaker_map(cur["asp"], cur["ins"], cur.get("audioFormat", ""))
+            if self.preset_switch and "preset" in cur:
+                cur[self.preset_switch] = cur["preset"] == "1"
+            self.publish(cur)
 
     def denon(self, *cmds, wait=0.3, until=None, until_re=None, limit=1.5, yields=False):
         """Send commands on one short telnet session and return the reply lines.
@@ -145,7 +218,7 @@ class Device(Base):
         for silence alone can take seconds. With `yields`, it also stops early when a command is waiting
         (a full status read takes ~2.4 s).
         """
-        with self.lock, socket.create_connection((self.host, 23), timeout=2) as s:
+        with self.lock, socket.create_connection((self.host, self.port), timeout=2) as s:
             for c in cmds:
                 if yields and self.urgent.is_set():
                     break
@@ -169,27 +242,19 @@ class Device(Base):
 
     # ---------- Status ----------
     def read(self, state):
-        prev = state.get(self.key) or {}
         if self.switching:   # stay off the receiver's line while a preset switch runs
-            return prev
-        lines = self.denon(*STATUS_QUERIES, until="OPINFASP |SYSDA |SYSMI ", limit=2.0, yields=True)
-        new = parse_status(lines, self.input_labels)
-        if not new["cv"]:
-            new.pop("cv")
-        # Keep last-known values for lines the receiver skipped this round
-        cur = {**(prev if prev.get("reachable") else {}), "reachable": True, **new}
-        # SYSDA only arrives when the format changes, so build the map from the merged state
-        if "asp" in cur and "ins" in cur:
-            cur["speakers"] = speaker_map(cur["asp"], cur["ins"], cur.get("audioFormat", ""))
-        if self.preset_switch and "preset" in cur:
-            cur[self.preset_switch] = cur["preset"] == "1"
-        return cur
+            return KEEP
+        if self.line:
+            self.ask(["PW?", *STATUS_QUERIES])   # PW? is answered even in standby, so the line never goes quiet
+            return KEEP
+        self.heard(self.denon(*STATUS_QUERIES, until="OPINFASP |SYSDA |SYSMI ", limit=2.0, yields=True))
+        return KEEP
 
     def on_error(self):
         return {"reachable": False}
 
     def view(self, value):
-        return {**(value or {}), "maxDb": self.max_db, "switching": self.switching}
+        return {**(value or {}), "maxDb": self.max_db, "switching": self.switching, "live": bool(self.line)}
 
     # ---------- Commands ----------
     def act(self, q):

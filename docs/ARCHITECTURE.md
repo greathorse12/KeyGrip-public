@@ -2,8 +2,8 @@
 
 ```
  tablet (browser)                              home-theater PC                         gear
- ┌──────────────────────────┐   GET /api/state   ┌──────────────────────────┐
- │ page (index.html, app.js)│ ◀──── every 1.5 s ─│ server/keygrip.py        │   telnet   ┌──────────┐
+ ┌──────────────────────────┐  GET /api/events   ┌──────────────────────────┐
+ │ page (index.html, app.js)│ ◀─ on each change ─│ server/keygrip.py        │   telnet   ┌──────────┐
  │                          │                    │   state cache            │ ◀────────▶ │ receiver │
  │  widgets ── callbacks ──▶│ POST /api/act?a=…  │   one reader per device  │   adb      ┌──────────┐
  │                          │ ──────────────────▶│   commands by name ─────▶│ ◀────────▶ │ TV box   │
@@ -60,6 +60,7 @@ Any player that can fill these in gets the full seek bar.
 - Loads the config (`local/config.json` by default) and makes one device part per entry in `"devices"`.
 - Starts each device's reader. The state cache maps each device's `key` to its last reading.
 - `GET /api/state` returns `{<key>: <reading>, …, "devices": [keys], "t": time}`.
+- `GET /api/events` streams the same state as server-sent events: one the moment anything changes, and at least one every 15 s. The page listens to it and falls back to polling `/api/state` every 1.5 s while the stream is down.
 - `POST /api/act?a=<name>&…` finds the device that answers `a`, runs its `act()`, and returns `{"ok": true|false, …}`. A failure comes back as HTTP 409 with `"error"`. After every command the device is re-read soon, so all screens catch up.
 - Serves the page folder at `/`, plus `/widgets/`, `/demo/` and `/local/` (from `local/web/`). Only web file types are served (`.html .js .css` and images), and only from inside those folders.
 
@@ -91,7 +92,7 @@ class Device(Base):
 
 By default a device is re-read right after each of its commands. Set `reread_after_act = False` when a read is slow (the TV box does) and call `self.nudge(delay)` yourself where it matters.
 
-Optional hooks: `start(state)` for background threads (call `super().start(state)` to keep the reader), `on_error()` for the state to show when `read()` raises, and `view(value)` for a last change before the value goes out (for example, adding how old a reading is).
+Optional hooks: `start(state)` for background threads (call `super().start(state)` to keep the reader; a thread can call `self.publish(value)` itself, and `read()` then returns `devices.KEEP`, the way `denon.py` publishes each line from its open telnet line), `on_error()` for the state to show when `read()` raises, and `view(value)` for a last change before the value goes out (for example, adding how old a reading is).
 
 Put it in `server/devices/<type>.py` to share it, or `local/devices/<type>.py` to keep it private. A file in `local/devices/` wins over a built-in with the same name. Then add `{"type": "<type>", …}` to your config.
 
@@ -113,4 +114,4 @@ local/
   web/extras.css
 ```
 
-The example page tries `import("/local/extras.js")` and carries on without it if it's missing. Extras get the page's `window.KeyGrip.act` and a `keygrip:state` event on every poll.
+The example page tries `import("/local/extras.js")` and carries on without it if it's missing. Extras get the page's `window.KeyGrip.act` and a `keygrip:state` event on every state update.

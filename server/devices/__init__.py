@@ -5,6 +5,8 @@ config's "devices" list, reads it on a timer, and hands it the page's commands. 
 """
 import threading
 
+KEEP = object()   # read() returns this when the device has already published its state itself
+
 
 class Base:
     key = "device"     # its name in /api/state (the config can override it with "key")
@@ -27,14 +29,19 @@ class Base:
     def _loop(self, state):
         while True:
             try:
-                self.publish(self.read(state))
+                value = self.read(state)
+                if value is not KEEP:
+                    self.publish(value)
             except Exception:
                 self.publish(self.on_error())
             self.wake.wait(self.poll)
             self.wake.clear()
 
     def read(self, state):
-        """This device's part of the state the page sees. `state` is everyone's last values, read-only."""
+        """This device's part of the state the page sees. `state` is everyone's last values, read-only.
+
+        A device that publishes on its own (for example from a line the gear keeps open) returns KEEP.
+        """
         return None
 
     def on_error(self):

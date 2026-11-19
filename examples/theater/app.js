@@ -195,12 +195,25 @@ function render(st) {
   if (!held("pp-bd")) showPlayPause(document.querySelector('[data-bd="playpause"]'), bd.state === "playing" && !bdSeek.dir);
 }
 
+function show(st) {
+  render(st);
+  window.dispatchEvent(new CustomEvent("keygrip:state", { detail: st }));
+}
+
+// The server pushes the state the moment it changes. Polling only covers a dropped stream.
+let lastPush = 0;
+if (window.EventSource) {
+  const events = new EventSource("/api/events");   // reconnects by itself
+  events.onmessage = (e) => { lastPush = Date.now(); show(JSON.parse(e.data)); };
+  events.onerror = () => { lastPush = 0; };   // poll until it's back
+}
+
 async function poll() {
-  try {
-    const st = await (await fetch("/api/state")).json();
-    render(st);
-    window.dispatchEvent(new CustomEvent("keygrip:state", { detail: st }));
-  } catch { $("subtitle").textContent = "Can't reach the theater PC"; }
+  if (Date.now() - lastPush > 20000) {   // the stream sends at least every 15 s
+    try {
+      show(await (await fetch("/api/state")).json());
+    } catch { $("subtitle").textContent = "Can't reach the theater PC"; }
+  }
   setTimeout(poll, 1500);
 }
 poll();
