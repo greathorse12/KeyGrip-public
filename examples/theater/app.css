@@ -76,7 +76,8 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .apps button { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 4px 2px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 /* App icons are single-colour masks, so they take the button's text colour */
 .apps .ico { width: 72%; height: 44%; flex: none; background: currentColor; mask: var(--ico) center / contain no-repeat; -webkit-mask: var(--ico) center / contain no-repeat; }
-.apps small { font-size: .62rem; line-height: 1; white-space: nowrap; }
+.apps button { position: relative; }
+.apps small { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: .62rem; line-height: 1; white-space: nowrap; }   /* pinned to the bottom so the logo stays centred */
 .apps img.ico { object-fit: contain; background: none; mask: none; -webkit-mask: none; display: none; }
 .apps button[aria-current="true"] img.ico { display: block; }
 .apps button[aria-current="true"]:has(img.ico) span.ico { display: none; }
