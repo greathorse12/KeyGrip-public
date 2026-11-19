@@ -72,6 +72,8 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .seekkey[data-bd="ff"] .pips { left: 30%; }   /* the play circle covers the inner edge */
 .seekkey[data-bd="rew"] .pips { right: 30%; }
 .aux .sym svg { display: block; margin: auto; }
-.apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-.apps button { min-height: 44px; padding: 4px 2px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
-.apps button[aria-current="true"] { color: var(--glow-text); }
+.apps { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); margin-top: 14px; }
+.apps button { aspect-ratio: 1; display: grid; place-items: center; padding: 0; font-size: .85rem; overflow-wrap: anywhere; }
+/* App icons are single-colour masks, so they take the button's text colour */
+.apps .ico { width: 72%; height: 52%; background: currentColor; mask: var(--ico) center / contain no-repeat; -webkit-mask: var(--ico) center / contain no-repeat; }
+.apps button[aria-current="true"] { color: var(--glow-text); border-color: var(--glow-text); }
