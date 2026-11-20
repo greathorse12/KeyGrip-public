@@ -27,6 +27,10 @@ mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
 # Only page files go out, so a config or a script sitting next to a page is never served
 WEB_FILES = {".html", ".js", ".css", ".svg", ".png", ".jpg", ".webp", ".gif", ".ico", ".woff2"}
+# Video and art the "media" folders may hand out (to the TV box's player), with byte ranges so it can seek
+MEDIA_FILES = {".mkv": "video/x-matroska", ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg",
+               ".png": "image/png", ".webp": "image/webp"}
+MEDIA_CHUNK = 1 << 20
 EVENT_PING = 15.0     # s: an /api/events stream sends something at least this often
 EVENT_GATHER = 0.05   # s to wait after a change so a burst goes out as one event
 
@@ -59,6 +63,8 @@ class App:
         self.page = (ROOT / config.get("page", "examples/theater")).resolve()
         # Folders the server may hand out files from: URL prefix -> folder
         self.static = {"/widgets/": ROOT / "widgets", "/demo/": ROOT / "demo", "/local/": ROOT / "local" / "web"}
+        # Optional big-file folders (preshow clips): URL prefix -> folder, from the config's "media"
+        self.media = {p if p.endswith("/") else p + "/": Path(f) for p, f in config.get("media", {}).items()}
 
     def start(self):
         for d in self.devices:
@@ -93,6 +99,19 @@ class App:
         finally:
             if dev.reread_after_act:
                 dev.nudge()   # re-read it soon so every screen sees the change
+
+    def media_for(self, path):
+        """Map a URL path to a clip in one of the media folders, with the same plain-name rules as page files."""
+        for prefix, folder in self.media.items():
+            if path.startswith(prefix):
+                rel = urllib.parse.unquote(path[len(prefix):])
+                if not rel or ":" in rel or "\\" in rel or rel.startswith("/") or "//" in rel or ".." in rel.split("/"):
+                    return None
+                base = folder.resolve()
+                f = (base / rel).resolve()
+                ok = f.is_file() and f.is_relative_to(base) and f.suffix.lower() in MEDIA_FILES
+                return f if ok else None
+        return None
 
     def file_for(self, path):
         """Map a URL path to a file, only inside the page folder and the static folders."""
@@ -140,6 +159,9 @@ def make_handler(app):
             if path == "/api/events":
                 self.stream_events()
                 return
+            if any(path.startswith(p) for p in app.media):
+                self.send_media(app.media_for(path))
+                return
             f = app.file_for(path)
             if f is None:
                 self.send_json({"error": "not found"}, 404)
@@ -148,6 +170,58 @@ def make_handler(app):
             if ctype.startswith("text/") or ctype.endswith(("javascript", "json", "svg+xml")):
                 ctype += "; charset=utf-8"
             self.send_body(f.read_bytes(), ctype)
+
+        def do_HEAD(self):
+            path = urllib.parse.urlparse(self.path).path
+            if any(path.startswith(p) for p in app.media):
+                self.send_media(app.media_for(path), head=True)
+            else:
+                self.send_json({"error": "not found"}, 404)
+
+        def send_media(self, f, head=False):
+            """A clip, whole or one byte range (players ask for ranges to seek and to read the index at the end)."""
+            if f is None:
+                self.send_json({"error": "not found"}, 404)
+                return
+            size = f.stat().st_size
+            start, end, code = 0, size - 1, 200
+            rng = self.headers.get("Range", "")
+            if rng.startswith("bytes="):
+                a, _, b = rng[6:].split(",")[0].strip().partition("-")
+                try:
+                    if a:
+                        start, end = int(a), min(int(b), size - 1) if b else size - 1
+                    elif b:
+                        start = max(0, size - int(b))
+                except ValueError:
+                    start, end = 0, size - 1
+                if start >= size or start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.end_headers()
+                    return
+                code = 206
+            self.send_response(code)
+            self.send_header("Content-Type", MEDIA_FILES[f.suffix.lower()])
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            if code == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.end_headers()
+            if head:
+                return
+            try:
+                with f.open("rb") as fh:
+                    fh.seek(start)
+                    left = end - start + 1
+                    while left > 0:
+                        chunk = fh.read(min(MEDIA_CHUNK, left))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        left -= len(chunk)
+            except OSError:
+                pass   # the player hung up (seek, skip, stop)
 
         def stream_events(self):
             """Server-sent events: the whole state each time it changes, so screens update at once."""

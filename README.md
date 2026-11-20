@@ -80,9 +80,10 @@ On Windows, `pythonw -I server/keygrip.py` runs it without a console window. To 
 | `denon` | Denon / Marantz AV receivers | Telnet (TCP 23) | Denon AVR-X3800H |
 | `android_tv` | Android TV / Google TV boxes | adb over the network, plus a small helper for play position and jumps | Walmart onn 4K Plus |
 | `pjlink` | Projectors that speak PJLink (most brands) | TCP 4352 | XGIMI Titan |
+| `preshow` | A theater intro and rated trailers, full screen on an Android TV box | adb, plus KeyGrip Player on the box | Walmart onn 4K Plus |
 | `snapshot` | None: replays a saved state | A JSON file | Page design without hardware |
 
-Each device file's opening comment lists its config keys and commands.
+Each device file's opening comment lists its config keys and commands. The preshow (intro and trailer buttons) has its own guide: [docs/PRESHOW.md](docs/PRESHOW.md).
 
 ## Make it yours
 

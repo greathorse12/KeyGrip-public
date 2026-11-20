@@ -42,6 +42,17 @@
     <p class="newcode" id="newcode" hidden></p>
   </section>
 
+  <!-- Preshow: a theater intro, then trailers by rating, full screen on the TV box -->
+  <section class="card preshow" id="preshow" aria-label="Preshow" hidden>
+    <div class="shows">
+      <button data-show="intro" class="intro"><b>Intro</b><small id="n-intro">&nbsp;</small></button>
+      <button data-show="g" class="green"><b>G/PG</b><small id="n-g">&nbsp;</small></button>
+      <button data-show="pg13" class="green"><b>PG-13</b><small id="n-pg13">&nbsp;</small></button>
+      <button data-show="r" class="red"><b>R/NR</b><small id="n-r">&nbsp;</small></button>
+    </div>
+    <p class="show-now"><span id="show-now" aria-live="polite">&nbsp;</span><a href="library.html">Library</a></p>
+  </section>
+
   <!-- Sound switches -->
   <section class="card switches" aria-label="Sound">
     <button class="toggle" role="switch" aria-checked="false" data-switch="dolby"><span>Dolby Surround</span><span class="sw" aria-hidden="true"></span></button>

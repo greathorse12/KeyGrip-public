@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KeyGrip · Preshow library</title>
+<link rel="stylesheet" href="/widgets/keygrip.css">
+<link rel="stylesheet" href="/widgets/themes/bladerunner.css">
+<link rel="stylesheet" href="/widgets/press-feel/press-feel.css">
+<style>
+  body { padding: 16px 22px; }
+  main { max-width: 1100px; margin: 0 auto; display: grid; gap: var(--gap); }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-family: var(--title-font); font-size: 1.4rem; margin: 0; }
+  header a { color: var(--muted); font-size: .9rem; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+  .tabs button { color: var(--muted); min-height: 46px; padding: 4px; font-size: .9rem; }
+  .note { color: var(--muted); font-size: .85rem; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gap); }
+  .clip { background: var(--card); border: 1px solid var(--card-edge); border-radius: 12px; overflow: hidden; display: grid; }
+  .clip.hidden { opacity: .4; }
+  .shot { position: relative; aspect-ratio: 16 / 9; background: #000; }
+  .shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .shot .len { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.75); color: #fff; font-size: .72rem; padding: 2px 5px; border-radius: 4px; }
+  .shot .tag { position: absolute; left: 6px; top: 6px; font-size: .7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; color: #fff; background: var(--band-green); }
+  .shot .tag.r { background: var(--band-red); }
+  .info { padding: 8px 10px 4px; }
+  .info b { display: block; font-size: .92rem; line-height: 1.25; }
+  .info span { color: var(--muted); font-size: .76rem; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; padding: 6px 10px 10px; }
+  .acts button { min-height: 44px; padding: 4px; font-size: .82rem; }
+  .acts button[aria-pressed="true"] { border-color: var(--warn); color: var(--warn); }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--warn); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Preshow library</h1>
+    <a href="/">Back to the remote</a>
+  </header>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="intros" aria-selected="true">Intros</button>
+    <button role="tab" data-tab="trailers" aria-selected="false">Trailers</button>
+    <button role="tab" data-tab="bands" aria-selected="false">Band cards</button>
+    <button role="tab" data-tab="extra" aria-selected="false">Not in use</button>
+  </div>
+  <p class="note" id="note">Loading…</p>
+  <div class="grid" id="grid"></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="library.js"></script>
+</body>
+</html>

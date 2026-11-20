@@ -147,6 +147,8 @@ function render(st) {
   $("audio-sub").textContent = [d.modeName, d.sampleRate && d.sampleRate !== "NON" ? d.sampleRate : ""].filter(Boolean).join(" · ") || " ";
   room(d.speakers);
 
+  showPreshow(st.show, onn);
+
   // Switches
   for (const b of document.querySelectorAll("[data-switch]")) {
     const k = b.dataset.switch;
@@ -225,6 +227,36 @@ $("power").onclick = () => {
   act({ a: "projector", on: turnOn ? "1" : "0" });
   $("power").classList.add("busy");
 };
+
+// ---- Preshow: Intro, then trailers by rating. A tap plays the next one on the TV box, black screen
+// straight into the clip. The receiver goes to Streaming first if it's on another input. ----
+const SHOW_WORD = { intro: ["intro", "intros"], g: ["trailer", "trailers"], pg13: ["trailer", "trailers"], r: ["trailer", "trailers"] };
+const PLAYER_APP = "dev.keygrip.player";
+function showPreshow(show, onn) {
+  $("preshow").hidden = !show;
+  if (!show) return;
+  const counts = show.counts || {};
+  for (const k of Object.keys(SHOW_WORD)) {
+    const n = counts[k] || 0;
+    $("n-" + k).textContent = n ? `${n} ${SHOW_WORD[k][n === 1 ? 0 : 1]}` : "none yet";
+    document.querySelector(`[data-show="${k}"]`).disabled = !n;
+  }
+  // While the player is on screen and playing, light the button it came from and say what it is
+  const live = !!(onn && onn.front === PLAYER_APP && onn.playing);
+  const kind = live && (show.kinds || {})[onn.title];
+  for (const b of document.querySelectorAll("[data-show]")) b.classList.toggle("playing", b.dataset.show === kind);
+  if (!held("show")) $("show-now").textContent = live && onn.title ? `▶ ${onn.title}` : " ";
+}
+for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => press(b, async () => {
+  const d = (S && S.denon) || {}, onn = (S && S.onn) || {};
+  const queued = onn.front === PLAYER_APP && onn.playing;
+  if (d.reachable && d.input !== "MPLAY") await act({ a: "input", name: "str" }, "input", true);
+  const j = await act({ a: "show", kind: b.dataset.show });
+  if (j && j.ok) {
+    $("show-now").textContent = queued ? `Up next: ${j.title}` : `▶ ${j.title}`;
+    hold["show"] = Date.now() + (queued ? 4000 : 2500);
+  }
+});
 
 // ---- Switches ----
 for (const b of document.querySelectorAll("[data-switch]")) {

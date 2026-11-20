@@ -1,6 +1,8 @@
 """Server tests that need no hardware.  Run:  python -m unittest discover -s tests"""
 import json
+import shutil
 import socket
+import tempfile
 import sys
 import threading
 import time
@@ -14,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
 
 import keygrip  # noqa: E402
-from devices import android_tv, denon  # noqa: E402
+from devices import android_tv, denon, preshow  # noqa: E402
 
 FIXTURE = "tests/fixtures/theater-state.json"
 
@@ -205,6 +207,123 @@ class ServerRoutes(unittest.TestCase):
         self.assertEqual(code, 409)
         self.assertEqual(res["error"], "unknown command")
 
+
+class MediaRoute(unittest.TestCase):
+    """Clips for the TV box's player: whole files, byte ranges, and nothing outside the media folder."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = Path(tempfile.mkdtemp())
+        (cls.dir / "intros").mkdir()
+        (cls.dir / "intros" / "a.mkv").write_bytes(bytes(range(256)) * 4)   # 1024 bytes
+        (cls.dir / "library.json").write_text("{}")
+        cfg = replay_config()
+        cfg["media"] = {"/media/": str(cls.dir)}
+        cls.app = keygrip.App(cfg)
+        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), keygrip.make_handler(cls.app))
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.httpd.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        shutil.rmtree(cls.dir, ignore_errors=True)
+
+    def get(self, path, rng=None):
+        req = urllib.request.Request(self.base + path, headers={"Range": rng} if rng else {})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers, b""
+
+    def test_whole_file(self):
+        code, h, body = self.get("/media/intros/a.mkv")
+        self.assertEqual((code, len(body), h["Content-Type"], h["Accept-Ranges"]), (200, 1024, "video/x-matroska", "bytes"))
+
+    def test_ranges(self):
+        code, h, body = self.get("/media/intros/a.mkv", "bytes=10-19")
+        self.assertEqual((code, body, h["Content-Range"]), (206, bytes(range(10, 20)), "bytes 10-19/1024"))
+        code, h, body = self.get("/media/intros/a.mkv", "bytes=1000-")
+        self.assertEqual((code, len(body)), (206, 24))
+        code, h, body = self.get("/media/intros/a.mkv", "bytes=-4")
+        self.assertEqual((code, body), (206, bytes(range(252, 256))))
+        self.assertEqual(self.get("/media/intros/a.mkv", "bytes=5000-")[0], 416)
+
+    def test_only_clips_inside_the_folder(self):
+        for path in ("/media/library.json", "/media/..%2f..%2fx.mkv", "/media/intros%5ca.mkv", "/media/C:%2fx.mkv",
+                     "/media/", "/media/intros/missing.mkv"):
+            self.assertEqual(self.get(path)[0], 404, path)
+
+
+class Preshow(unittest.TestCase):
+    def make(self, lib, files):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, True)
+        for f in files:
+            (d / f).parent.mkdir(parents=True, exist_ok=True)
+            (d / f).write_bytes(b"x")
+        (d / "library.json").write_text(json.dumps(lib))
+        dev = preshow.Device({"type": "preshow", "library": str(d), "mediaUrl": "http://pc:8765/media",
+                              "serial": "box", "history": str(d / "history.json"),
+                              "hidden": str(d / "hidden.json")})
+        dev.publish = lambda v: None
+        dev.calls = []
+        dev.adb = lambda *a: dev.calls.append(a) or subprocess_ok()
+        return dev
+
+    LIB = {"intros": [{"id": "i1", "file": "intros/one.mkv", "chain": "Regal"},
+                      {"id": "i2", "file": "intros/two.mkv", "chain": "AMC"},
+                      {"id": "i3", "file": "intros/gone.mkv", "chain": "Loews"}],
+           "trailers": [{"id": "t1", "file": "trailers/kid movie.mkv", "movie": "Kid, Movie", "bucket": "g", "rating": "PG"},
+                        {"id": "t2", "file": "trailers/red.mkv", "movie": "Red", "bucket": "r", "red_band": True}],
+           "bands_by_type": {"green_all": "bands/green.mkv", "red": "bands/red.mkv"}}
+    FILES = ["intros/one.mkv", "intros/two.mkv", "trailers/kid movie.mkv", "trailers/red.mkv",
+             "bands/green.mkv", "bands/red.mkv"]
+
+    def test_counts_only_files_on_disk(self):
+        dev = self.make(self.LIB, self.FILES)
+        self.assertEqual(dev.read(None)["counts"], {"intro": 2, "g": 1, "pg13": 0, "r": 1})
+
+    def test_intros_dont_repeat(self):
+        dev = self.make(self.LIB, self.FILES)
+        played = {dev.act({"kind": "intro"})["title"] for _ in range(2)}
+        self.assertEqual(played, {"Regal", "AMC"})
+
+    def test_trailer_gets_its_band_card_and_queues(self):
+        dev = self.make(self.LIB, self.FILES)
+        self.assertTrue(dev.act({"kind": "g"})["ok"])
+        start = dev.calls[-1]
+        urls = start[start.index("urls") + 1].split(",")
+        self.assertEqual(urls, ["http://pc:8765/media/bands/green.mkv", "http://pc:8765/media/trailers/kid%20movie.mkv"])
+        titles = start[start.index("titles") + 1].split(",")
+        self.assertEqual(titles, ["Kid%2C%20Movie"] * 2)   # a comma in a title can't split the list
+        self.assertIn("append", start)
+        dev.act({"kind": "r"})
+        start = dev.calls[-1]
+        self.assertTrue(start[start.index("urls") + 1].startswith("http://pc:8765/media/bands/red.mkv,"))
+
+    def test_hidden_clips_and_picked_clip(self):
+        dev = self.make(self.LIB, self.FILES)
+        self.assertTrue(dev.act({"kind": "hide", "id": "i1", "on": "1"})["ok"])
+        self.assertEqual(dev.read(None)["counts"]["intro"], 1)
+        self.assertEqual({dev.act({"kind": "intro"})["title"] for _ in range(3)}, {"AMC"})
+        self.assertFalse(dev.act({"kind": "hide", "id": "nope", "on": "1"})["ok"])
+        self.assertEqual(dev.act({"kind": "play", "id": "t2"})["kind"], "r")   # picked trailer keeps its card
+        self.assertIn("bands/red.mkv", dev.calls[-1][dev.calls[-1].index("urls") + 1])
+        self.assertFalse(dev.act({"kind": "play", "id": "i3"})["ok"])   # not on disk
+
+    def test_empty_bucket_and_bad_button(self):
+        dev = self.make(self.LIB, self.FILES)
+        self.assertFalse(dev.act({"kind": "pg13"})["ok"])
+        self.assertFalse(dev.act({"kind": "rm -rf"})["ok"])
+        self.assertEqual(dev.calls, [])
+
+
+def subprocess_ok():
+    class R:
+        returncode, stdout, stderr = 0, "Starting: Intent", ""
+    return R()
 
 
 class AndroidTvLaunch(unittest.TestCase):

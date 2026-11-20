@@ -1,6 +1,7 @@
 {
   "page": "examples/theater",
   "port": 8765,
+  "media": {"/media/": "D:/theater-media/library"},
   "devices": [
     {
       "type": "denon",
@@ -32,6 +33,8 @@
       "homeApps": ["com.spocky.projengmenu", "com.google.android.apps.tv.launcherx"],
       "apps": [["com.netflix.ninja", "Netflix"], ["com.google.android.youtube.tv", "YouTube"],
                ["com.disney.disneyplus", "Disney+"], ["com.plexapp.android", "Plex"]]
-    }
+    },
+    {"type": "preshow", "key": "show", "library": "D:/theater-media/library",
+     "mediaUrl": "http://192.0.2.20:8765/media/", "adb": "adb", "serial": "192.0.2.12:5555"}
   ]
 }

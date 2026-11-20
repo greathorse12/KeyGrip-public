@@ -18,6 +18,8 @@
   --on-glow: rgba(63, 191, 127, .35);
   --off: #4a5568;
   --warn: #ff6b5e;
+  --band-green: #1f9d4c;              /* MPA trailer cards: green band (approved) and red band (restricted) */
+  --band-red: #d22b2b;
   --radius: 16px;
   --gap: 10px;
   --tap: 52px;                        /* smallest touch target */

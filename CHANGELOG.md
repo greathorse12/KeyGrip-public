@@ -5,6 +5,9 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 ## [Unreleased]
 
 ### Added
+- Preshow: Intro, G/PG, PG-13 and R/NR buttons above the sound switches play a theater intro or a rated trailer full screen on the TV box, each trailer led by its MPA band card. Taps while a clip plays are queued. See docs/PRESHOW.md.
+- KeyGrip Player, a small Android app for the TV box: a black screen straight into the clips, no on-screen chrome, with a media session so the seek bar and play/pause work on it.
+- Server: `media` folders in the config are served with byte ranges, for the player.
 - Android TV boxes: an `apps` list in the config gives quick-launch buttons; `key=launch&app=<package>` opens one (only apps on the list). State adds `front`, the app on screen.
 - Theater example, Streaming tab: square app buttons under the D-pad, five across, each showing a grey one-colour version of the app's icon (`icons/<package>.svg`, name shown if there's no icon). The app on screen switches to its own colours (`icons/<package>.color.svg`). Icons that don't say what they are (YouTube Music) get a small name.
 
