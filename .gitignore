@@ -16,3 +16,4 @@ server/devices/android_tv/player/build/
 shots/
 shots*.png
 *.log
+*.idsig
