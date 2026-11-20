@@ -103,7 +103,7 @@ function show() {
   grid.textContent = "";
   let list, playable = tab === "intros" || tab === "trailers";
   if (tab === "intros") list = [...L.intros].sort((a, b) => (a.chain || "").localeCompare(b.chain || "") || (a.era || "").localeCompare(b.era || ""));
-  else if (tab === "trailers") list = [...L.trailers].sort((a, b) => BUCKET_ORDER[a.bucket] - BUCKET_ORDER[b.bucket] || b.published.localeCompare(a.published));
+  else if (tab === "trailers") list = [...L.trailers].sort((a, b) => (BUCKET_ORDER[a.bucket] ?? 3) - (BUCKET_ORDER[b.bucket] ?? 3) || (b.published || "").localeCompare(a.published || ""));
   else if (tab === "bands") list = L.bands;
   else list = [...L.snipes, ...L.sound];
   for (const e of list.filter(e => e.onDisk)) grid.append(card(e, { playable }));

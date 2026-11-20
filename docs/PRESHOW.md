@@ -9,9 +9,11 @@ The usual order: walk in with the projector on, tap **Intro** for an old theater
 | Button | Clips | Card before it |
 |---|---|---|
 | Intro | Real theater-chain intros and policy trailers | none |
-| G/PG | Trailers for G and PG films, and unrated animation or family films | Green: "approved for all audiences" |
-| PG-13 | PG-13 trailers | Green: "approved for appropriate audiences" |
-| R/NR | R and NC-17 trailers, and films not rated yet | Green "appropriate audiences", or red "restricted audiences" for red-band trailers |
+| G/PG | Trailers for G and PG films, and unrated animation or family films | Green band |
+| PG-13 | PG-13 trailers | Green band |
+| R/NR | R and NC-17 trailers, and films not rated yet | Green band, or the red band for red-band trailers |
+
+The library can hold a different green card for all-audience trailers (`green_all`) and for the rest (`green_appropriate`). The author's library uses today's single MPA green card ("approved to accompany this feature") for both.
 
 The next clip is the one played longest ago (never-played first), picked at random among ties, so taps don't repeat until the list runs out. The history is kept in `local/preshow-history.json`.
 

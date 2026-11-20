@@ -38,6 +38,7 @@ public class Player extends Activity implements SurfaceHolder.Callback {
 
     FrameLayout root;
     SurfaceView surface;
+    View cover;
     boolean surfaceReady;
     MediaPlayer mp;
     String[] urls;
@@ -64,6 +65,12 @@ public class Player extends Activity implements SurfaceHolder.Callback {
         root.setBackgroundColor(0xFF000000);
         surface = new SurfaceView(this);
         root.addView(surface, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
+        // An opaque black view over the video: shown between clips and after the last one, so a stale frame
+        // never sits on the screen. (Hiding the SurfaceView instead would destroy its surface.)
+        cover = new View(this);
+        cover.setBackgroundColor(0xFF000000);
+        root.addView(cover, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) { fit(); }
         });
@@ -77,7 +84,11 @@ public class Player extends Activity implements SurfaceHolder.Callback {
             public void onPause() { pause(); }
             public void onStop() { stopAll(); }
             public void onSkipToNext() { next(); }
-            public void onSeekTo(long ms) { if (mp != null && prepared) { mp.seekTo((int) ms); report(); } }
+            public void onSeekTo(long ms) {
+                if (mp == null || !prepared) return;
+                mp.seekTo((int) ms);
+                report(ms);   // the player reports the old position until the seek completes
+            }
         });
         session.setActive(true);
         load(getIntent());
@@ -107,7 +118,9 @@ public class Player extends Activity implements SurfaceHolder.Callback {
         String[] names = new String[list.length];
         String[] given = intent.getStringArrayExtra("titles");
         for (int i = 0; i < list.length; i++) names[i] = given != null && i < given.length ? Uri.decode(given[i]) : "";
-        if (intent.getBooleanExtra("append", false) && urls != null && mp != null) {
+        // urls is null whenever nothing is queued or playing, so this also catches a second tap that lands
+        // before the screen (surface) is up on a box that was just woken
+        if (intent.getBooleanExtra("append", false) && urls != null) {
             urls = concat(urls, list);
             titles = concat(titles, names);
             return;
@@ -132,6 +145,8 @@ public class Player extends Activity implements SurfaceHolder.Callback {
             done();
             return;
         }
+        cover.setVisibility(View.VISIBLE);   // black until the next clip draws its first frame
+        if (!surfaceReady) return;   // surfaceCreated() starts it once the screen is up
         audio.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
         prepared = false;
         mp = new MediaPlayer();
@@ -157,6 +172,17 @@ public class Player extends Activity implements SurfaceHolder.Callback {
             public void onVideoSizeChanged(MediaPlayer p, int w, int h) {
                 if (w > 0 && h > 0) { videoW = w; videoH = h; fit(); }
             }
+        });
+        mp.setOnInfoListener(new MediaPlayer.OnInfoListener() {
+            public boolean onInfo(MediaPlayer p, int what, int extra) {
+                if (p != mp) return false;
+                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) cover.setVisibility(View.GONE);
+                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START || what == MediaPlayer.MEDIA_INFO_BUFFERING_END) report();
+                return false;
+            }
+        });
+        mp.setOnSeekCompleteListener(new MediaPlayer.OnSeekCompleteListener() {
+            public void onSeekComplete(MediaPlayer p) { if (p == mp) report(); }
         });
         mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
             public void onCompletion(MediaPlayer p) { if (p == mp) next(); }
@@ -196,6 +222,7 @@ public class Player extends Activity implements SurfaceHolder.Callback {
     /** Last clip finished: stay black, tell the remote nothing is playing, close after a long idle. */
     void done() {
         urls = null;
+        cover.setVisibility(View.VISIBLE);   // the video plane can keep the last frame; this keeps it black
         session.setPlaybackState(new PlaybackState.Builder()
                 .setState(PlaybackState.STATE_STOPPED, 0, 0).setActions(0).build());
         audio.abandonAudioFocus(focus);
@@ -226,13 +253,17 @@ public class Player extends Activity implements SurfaceHolder.Callback {
     }
 
     void report() {
+        if (mp != null && prepared) report(mp.getCurrentPosition());
+    }
+
+    void report(long pos) {
         if (mp == null || !prepared) return;
         boolean playing = mp.isPlaying();
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                         | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_STOP)
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
-                        mp.getCurrentPosition(), playing ? 1f : 0f)
+                        pos, playing ? 1f : 0f)
                 .build());
     }
 
@@ -270,8 +301,9 @@ public class Player extends Activity implements SurfaceHolder.Callback {
 
     public void surfaceDestroyed(SurfaceHolder h) {
         surfaceReady = false;
-        release();   // the screen is gone (Home pressed, box asleep): stop rather than play audio to nothing
-        urls = null;
+        // The screen is gone (Home pressed, box asleep): stop rather than play audio to nothing, and tell the
+        // remote nothing is playing, so it doesn't keep sending seeks and pauses here
+        stopAll();
     }
 
     @Override

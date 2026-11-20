@@ -16,9 +16,9 @@ Commands (a=<key>): kind=intro|g|pg13|r   play the next clip of that kind (queue
                     kind=list             the whole library, with "hidden" flags (for the library page)
                     kind=hide&id=<id>&on=1|0   leave a clip out of the buttons' picks, or put it back
                     kind=stop             close the player
-Buckets:  g = G and PG, pg13 = PG-13, r = R, NC-17 and not yet rated. Each trailer is preceded by the
-          matching MPA band card: green "all audiences" (G/PG), green "appropriate audiences" (PG-13, R,
-          not yet rated), red "restricted audiences" (red-band trailers).
+Buckets:  g = G and PG, pg13 = PG-13, r = R, NC-17 and not yet rated. Each trailer is preceded by its MPA
+          band card from the library's "bands_by_type": green_all (G/PG), green_appropriate (PG-13, R, not
+          yet rated) or red (red-band trailers). Both green slots may point at the same card.
 Picks:    the clip played longest ago (never-played first), random among ties, so taps don't repeat.
 """
 import json
@@ -100,8 +100,11 @@ class Device(Base):
         return self.media_url + urllib.parse.quote(rel)
 
     def adb(self, *args):
-        return subprocess.run([self.adb_path, "-s", self.serial, *args], capture_output=True, text=True,
-                              timeout=8, creationflags=NO_WINDOW)
+        try:
+            return subprocess.run([self.adb_path, "-s", self.serial, *args], capture_output=True, text=True,
+                                  timeout=8, creationflags=NO_WINDOW)
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(args, 1, "", "timed out: device offline")
 
     def listing(self):
         lib = self.library()
@@ -137,7 +140,7 @@ class Device(Base):
                 clip = next((e for k in ("intros", "trailers") for e in lib.get(k, []) if e["id"] == q.get("id")), None)
                 if not clip or not (self.lib_dir / clip["file"]).is_file():
                     return {"ok": False, "error": "That clip isn't on disk"}
-                kind = clip.get("bucket", "intro")
+                kind = "intro" if clip in lib.get("intros", []) else clip.get("bucket") if clip.get("bucket") in KINDS else "r"
             else:
                 clips = self.pools(lib)[kind]
                 if not clips:
@@ -145,7 +148,7 @@ class Device(Base):
                 clip = self.pick(clips)
             files = [clip["file"]]
             if kind != "intro":
-                band = "red" if clip.get("red_band") else BAND_FOR[kind]
+                band = "red" if clip.get("red_band") else BAND_FOR.get(kind, "green_appropriate")
                 band_file = lib.get("bands_by_type", {}).get(band)
                 if band_file and (self.lib_dir / band_file).is_file():
                     files.insert(0, band_file)
@@ -159,7 +162,10 @@ class Device(Base):
             # A tap while something plays queues behind it, so Intro + two trailers can be tapped in a row
             r = self.adb("shell", "am", "start", "-n", PLAYER, "--esa", "urls", urls, "--esa", "titles", names,
                          "--ez", "append", "true")
-            if r.returncode or "Error" in r.stdout + r.stderr:
+            out = r.stdout + r.stderr
+            if r.returncode or "Error" in out:
+                if any(s in out for s in ("not found", "offline", "timed out", "unauthorized", "no devices")):
+                    return {"ok": False, "error": "Can't reach the TV box"}
                 return {"ok": False, "error": "The player didn't start. Is KeyGrip Player installed on the box?"}
             self.history[clip["id"]] = time.time()
             self.save(self.history_file, self.history)
