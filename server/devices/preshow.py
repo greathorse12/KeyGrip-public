@@ -8,7 +8,7 @@ Config: {"type": "preshow", "key": "show", "library": "D:/theater-media/library"
   mediaUrl  where the box fetches the clips: this server's "media" folder, as the box sees it
   adbReverse  true = the box reaches mediaUrl's port on its own localhost through adb (adb reverse), so no
               firewall opening is needed; use "http://127.0.0.1:<port>/media/" as mediaUrl then
-  slideSeconds  length of each clip in the library's slides/ folder (default 15), to know where a slideshow
+  slideSeconds  length of each clip in the library's slides/ folder (default 30), to know where a slideshow
               that was cut off got to (the deck repeats to fill about 40 minutes)
 The server's config also needs "media": {"/media/": "<the same library folder>"} so the clips are served.
 
@@ -65,7 +65,7 @@ class Device(Base):
         self.kinds = {}   # title -> button, for the last few clips sent, so the page lights the right button
         self.history = self.load(self.history_file, {})
         self.hidden = set(self.load(self.hidden_file, []))
-        self.slide_secs = float(spec.get("slideSeconds", 15))
+        self.slide_secs = float(spec.get("slideSeconds", 30))
         self.slideshow = None   # (start time, first index, count) while the slides are on, else None
 
     @staticmethod
