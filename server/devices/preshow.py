@@ -8,8 +8,8 @@ Config: {"type": "preshow", "key": "show", "library": "D:/theater-media/library"
   mediaUrl  where the box fetches the clips: this server's "media" folder, as the box sees it
   adbReverse  true = the box reaches mediaUrl's port on its own localhost through adb (adb reverse), so no
               firewall opening is needed; use "http://127.0.0.1:<port>/media/" as mediaUrl then
-  slideSeconds  length of each clip in the library's slides/ folder (default 120), to know where a slideshow
-              that was cut off got to
+  slideSeconds  length of each clip in the library's slides/ folder (default 15), to know where a slideshow
+              that was cut off got to (the deck repeats to fill about 40 minutes)
 The server's config also needs "media": {"/media/": "<the same library folder>"} so the clips are served.
 
 State:    {"counts": {"slides": n, "intro": n, "g": n, "pg13": n, "r": n}, "last": {"kind", "title", "rating", "t"},
@@ -65,7 +65,7 @@ class Device(Base):
         self.kinds = {}   # title -> button, for the last few clips sent, so the page lights the right button
         self.history = self.load(self.history_file, {})
         self.hidden = set(self.load(self.hidden_file, []))
-        self.slide_secs = float(spec.get("slideSeconds", 120))
+        self.slide_secs = float(spec.get("slideSeconds", 15))
         self.slideshow = None   # (start time, first index, count) while the slides are on, else None
 
     @staticmethod
@@ -125,7 +125,10 @@ class Device(Base):
             order = random.sample(files, len(files))
             state = {"order": order, "next": 0}
         first = state.get("next", 0) % len(order)
-        r = self.send(order[first:] + order[:first], [SLIDES_TITLE] * len(order), append=False)
+        # Loop: repeat the deck to fill about 40 minutes, so short slides don't run out before the show starts
+        passes = max(1, int(2400 // (self.slide_secs * len(order))) + 1)
+        deck = (order[first:] + order[:first]) * passes
+        r = self.send(deck, [SLIDES_TITLE] * len(deck), append=False)
         if not r["ok"]:
             return r
         self.history["_slides"] = state

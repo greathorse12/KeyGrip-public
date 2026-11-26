@@ -8,7 +8,7 @@ The usual order: tap **Slides** while people find their seats, then **Intro** fo
 
 | Button | Clips | Card before it |
 |---|---|---|
-| Slides | Still slides from the library's `slides/` folder, one clip per slide (the theater example makes each a 2-minute still video). They play in a shuffled order that carries on where the last slideshow stopped. The slideshow replaces whatever is playing, and the next Intro or trailer tap cuts it off instead of waiting behind it. | none |
+| Slides | Still slides from the library's `slides/` folder, one clip per slide (the theater example makes each a 15-second still video; the deck loops for about 40 minutes). They play in a shuffled order that carries on where the last slideshow stopped. The slideshow replaces whatever is playing, and the next Intro or trailer tap cuts it off instead of waiting behind it. | none |
 | Intro | Real theater-chain intros and policy trailers | none |
 | G/PG | Trailers for G and PG films, and unrated animation or family films | Green band |
 | PG-13 | PG-13 trailers | Green band |
