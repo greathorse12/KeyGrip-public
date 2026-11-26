@@ -15,7 +15,6 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .power.on { border-color: var(--on); box-shadow: 0 0 14px 1px var(--on-glow), inset 0 0 10px var(--on-glow); }
 .power.on svg { stroke: var(--on); }
 .power.busy { border-color: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
-.power.down { border-color: var(--warn); }
 
 /* Signal row: video | audio | speaker map */
 .signal { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 10px; }
@@ -29,7 +28,7 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .newcode[hidden] { display: none; }
 
 /* Preshow: four buttons across; a thin band at the bottom in the MPA trailer-card colour */
-.preshow { padding: 10px; }
+.preshow { margin: 0 0 14px; }
 .preshow[hidden] { display: none; }
 .shows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .shows button { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px; padding: 6px 2px 10px; }

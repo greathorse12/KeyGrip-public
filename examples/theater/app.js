@@ -120,9 +120,8 @@ function render(st) {
   const p = st.projector, pw = $("power");
   pw.classList.toggle("on", p === "on");
   pw.classList.toggle("busy", p === "warming" || p === "cooling");
-  pw.classList.toggle("down", p === "unreachable");
   pw.setAttribute("aria-pressed", String(p === "on" || p === "warming"));
-  $("power-state").textContent = { on: "On", off: "Off", warming: "Warming up", cooling: "Cooling down", unreachable: "Not answering", unknown: "…" }[p] || p || "…";
+  $("power-state").textContent = { on: "On", off: "Light sleep", warming: "Warming up", cooling: "Cooling down", unreachable: "Deep sleep", unknown: "…" }[p] || p || "…";
   $("t-bd").hidden = !has("bd");   // before the receiver check, so the tab shows even while it's unreachable
 
   if (!d.reachable) { $("subtitle").textContent = "Can't reach the receiver"; return; }

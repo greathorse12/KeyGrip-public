@@ -1,6 +1,6 @@
 # Preshow: theater intro and trailers
 
-Four buttons above the sound switches: **Intro**, **G/PG**, **PG-13**, **R/NR**. A tap plays a clip full screen on the Android TV box: a black screen, then straight into the clip, with no app chrome, title or progress bar. Each trailer starts with the matching MPA band card. Taps made while something plays are queued, so you can tap Intro and two trailers on the way in and sit down.
+Four buttons at the top of the Streaming tab, next to the playback keys: **Intro**, **G/PG**, **PG-13**, **R/NR**. A tap plays a clip full screen on the Android TV box: a black screen, then straight into the clip, with no app chrome, title or progress bar. Each trailer starts with the matching MPA band card. Taps made while something plays are queued, so you can tap Intro and two trailers on the way in and sit down.
 
 The usual order: walk in with the projector on, tap **Intro** for an old theater intro, then one or two trailers that suit the audience and the feature.
 
