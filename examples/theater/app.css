@@ -32,13 +32,14 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 /* Preshow: four buttons across; a thin band at the bottom in the MPA trailer-card colour */
 .preshow { margin: 0 0 var(--thumb); }
 .preshow[hidden] { display: none; }
-.shows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.shows { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .shows button { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px; padding: 6px 2px 10px; }
 .shows b { font-size: 1.15rem; letter-spacing: .02em; }
 .shows small { color: var(--muted); font-size: .7rem; }
 .shows button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accent); }
 .shows .green::after { background: var(--band-green); }
 .shows .red::after { background: var(--band-red); }
+.shows .slides::after { background: var(--card-edge); }
 .shows button.playing { border-color: var(--glow-text); box-shadow: 0 0 12px 1px var(--glow-soft), inset 0 0 8px var(--glow-soft); }
 .show-now { display: flex; gap: 12px; align-items: center; margin: 8px 2px 0; color: var(--muted); font-size: .82rem; }
 .show-now span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

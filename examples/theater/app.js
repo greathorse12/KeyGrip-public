@@ -229,7 +229,7 @@ $("power").onclick = () => {
 
 // ---- Preshow: Intro, then trailers by rating. A tap plays the next one on the TV box, black screen
 // straight into the clip. The receiver goes to Streaming first if it's on another input. ----
-const SHOW_WORD = { intro: ["intro", "intros"], g: ["trailer", "trailers"], pg13: ["trailer", "trailers"], r: ["trailer", "trailers"] };
+const SHOW_WORD = { slides: ["slide", "slides"], intro: ["intro", "intros"], g: ["trailer", "trailers"], pg13: ["trailer", "trailers"], r: ["trailer", "trailers"] };
 const PLAYER_APP = "dev.keygrip.player";
 function showPreshow(show, onn) {
   $("preshow").hidden = !show;

@@ -1,4 +1,5 @@
-"""Preshow: a theater intro or a rated trailer, played full screen on an Android TV box by KeyGrip Player.
+"""Preshow: theater slides, a theater intro or a rated trailer, played full screen on an Android TV box by
+KeyGrip Player.
 
 Config: {"type": "preshow", "key": "show", "library": "D:/theater-media/library",
          "mediaUrl": "http://192.0.2.10:8765/media/",
@@ -7,11 +8,16 @@ Config: {"type": "preshow", "key": "show", "library": "D:/theater-media/library"
   mediaUrl  where the box fetches the clips: this server's "media" folder, as the box sees it
   adbReverse  true = the box reaches mediaUrl's port on its own localhost through adb (adb reverse), so no
               firewall opening is needed; use "http://127.0.0.1:<port>/media/" as mediaUrl then
+  slideSeconds  length of each clip in the library's slides/ folder (default 120), to know where a slideshow
+              that was cut off got to
 The server's config also needs "media": {"/media/": "<the same library folder>"} so the clips are served.
 
-State:    {"counts": {"intro": n, "g": n, "pg13": n, "r": n}, "last": {"kind", "title", "rating", "t"},
+State:    {"counts": {"slides": n, "intro": n, "g": n, "pg13": n, "r": n}, "last": {"kind", "title", "rating", "t"},
            "kinds": {title: kind} for the last few clips sent (the player reports the title of what's on)}
 Commands (a=<key>): kind=intro|g|pg13|r   play the next clip of that kind (queued if one is playing)
+                    kind=slides           the theater slideshow: every clip in slides/ (.mp4 or .mkv), picking up
+                                          where the last one stopped. It replaces whatever is playing, and the
+                                          next Intro or trailer tap replaces the slideshow instead of queueing.
                     kind=play&id=<id>     play that clip (a trailer still gets its band card)
                     kind=list             the whole library, with "hidden" flags (for the library page)
                     kind=hide&id=<id>&on=1|0   leave a clip out of the buttons' picks, or put it back
@@ -36,6 +42,7 @@ PLAYER = "dev.keygrip.player/.Player"
 KINDS = ("intro", "g", "pg13", "r")
 BAND_FOR = {"g": "green_all", "pg13": "green_appropriate", "r": "green_appropriate"}
 LABEL = {"intro": "Intro", "g": "G/PG trailer", "pg13": "PG-13 trailer", "r": "R/NR trailer"}
+SLIDES_TITLE = "Preshow slides"
 
 
 class Device(Base):
@@ -58,6 +65,8 @@ class Device(Base):
         self.kinds = {}   # title -> button, for the last few clips sent, so the page lights the right button
         self.history = self.load(self.history_file, {})
         self.hidden = set(self.load(self.hidden_file, []))
+        self.slide_secs = float(spec.get("slideSeconds", 120))
+        self.slideshow = None   # (start time, first index, count) while the slides are on, else None
 
     @staticmethod
     def load(path, empty):
@@ -83,7 +92,7 @@ class Device(Base):
     def pools(self, lib):
         """Playable clips by kind: file present on disk, and not hidden on the library page."""
         ok = lambda e: e["id"] not in self.hidden and (self.lib_dir / e["file"]).is_file()
-        out = {"intro": [e for e in lib.get("intros", []) if ok(e)]}
+        out = {"slides": self.slide_files(), "intro": [e for e in lib.get("intros", []) if ok(e)]}
         for b in ("g", "pg13", "r"):
             out[b] = [e for e in lib.get("trailers", []) if e.get("bucket") == b and ok(e)]
         return out
@@ -91,6 +100,58 @@ class Device(Base):
     def read(self, state):
         pools = self.pools(self.library())
         return {"counts": {k: len(v) for k, v in pools.items()}, "last": self.last, "kinds": self.kinds}
+
+    def slide_files(self):
+        d = self.lib_dir / "slides"
+        return sorted(f"slides/{f.name}" for f in d.glob("*") if f.suffix.lower() in (".mp4", ".mkv")) if d.is_dir() else []
+
+    def slides_done(self):
+        """The slideshow is being replaced: remember how far it got, so the next one carries on from there."""
+        if not self.slideshow:
+            return
+        start, first, count = self.slideshow
+        state = self.history.setdefault("_slides", {})
+        state["next"] = (first + int((time.time() - start) // self.slide_secs)) % count
+        self.save(self.history_file, self.history)
+        self.slideshow = None
+
+    def start_slides(self):
+        files = self.slide_files()
+        if not files:
+            return {"ok": False, "error": "No slides yet"}
+        state = self.history.get("_slides", {})
+        order = state.get("order", [])
+        if sorted(order) != files:   # new or changed slides: a fresh shuffle
+            order = random.sample(files, len(files))
+            state = {"order": order, "next": 0}
+        first = state.get("next", 0) % len(order)
+        r = self.send(order[first:] + order[:first], [SLIDES_TITLE] * len(order), append=False)
+        if not r["ok"]:
+            return r
+        self.history["_slides"] = state
+        self.save(self.history_file, self.history)
+        self.slideshow = (time.time(), first, len(order))
+        self.last = {"kind": "slides", "title": SLIDES_TITLE, "rating": "", "t": time.time()}
+        self.kinds = {**{k: v for k, v in list(self.kinds.items())[-7:] if k != SLIDES_TITLE}, SLIDES_TITLE: "slides"}
+        self.publish(self.read(None))
+        return {"ok": True, **self.last}
+
+    def send(self, files, titles, append):
+        urls = ",".join(self.url(f) for f in files)
+        names = ",".join(urllib.parse.quote(t or "-", safe="") for t in titles)
+        if self.reverse:
+            self.adb("reverse", f"tcp:{self.reverse}", f"tcp:{self.reverse}")
+        # Wake first: am start doesn't end the screensaver, and the wake also turns the receiver's input over
+        self.adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+        # append = queue behind what's playing, so Intro + two trailers can be tapped in a row
+        r = self.adb("shell", "am", "start", "-n", PLAYER, "--esa", "urls", urls, "--esa", "titles", names,
+                     "--ez", "append", "true" if append else "false")
+        out = r.stdout + r.stderr
+        if r.returncode or "Error" in out:
+            if any(s in out for s in ("not found", "offline", "timed out", "unauthorized", "no devices")):
+                return {"ok": False, "error": "Can't reach the TV box"}
+            return {"ok": False, "error": "The player didn't start. Is KeyGrip Player installed on the box?"}
+        return {"ok": True}
 
     def pick(self, clips):
         oldest = min(self.history.get(e["id"], 0) for e in clips)
@@ -119,8 +180,14 @@ class Device(Base):
     def act(self, q):
         kind = q.get("kind", "")
         if kind == "stop":
+            with self.lock:
+                self.slides_done()
             self.adb("shell", "am", "start", "-n", PLAYER, "--ez", "stop", "true")
             return {"ok": True}
+        if kind == "slides":
+            with self.lock:
+                self.slides_done()
+                return self.start_slides()
         if kind == "list":
             return self.listing()
         if kind == "hide":
@@ -153,20 +220,13 @@ class Device(Base):
                 if band_file and (self.lib_dir / band_file).is_file():
                     files.insert(0, band_file)
             title = clip.get("movie") or clip.get("chain") or clip.get("title") or ""
-            urls = ",".join(self.url(f) for f in files)
-            names = ",".join(urllib.parse.quote(title or "-", safe="") for _ in files)
-            if self.reverse:
-                self.adb("reverse", f"tcp:{self.reverse}", f"tcp:{self.reverse}")
-            # Wake first: am start doesn't end the screensaver, and the wake also turns the receiver's input over
-            self.adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
-            # A tap while something plays queues behind it, so Intro + two trailers can be tapped in a row
-            r = self.adb("shell", "am", "start", "-n", PLAYER, "--esa", "urls", urls, "--esa", "titles", names,
-                         "--ez", "append", "true")
-            out = r.stdout + r.stderr
-            if r.returncode or "Error" in out:
-                if any(s in out for s in ("not found", "offline", "timed out", "unauthorized", "no devices")):
-                    return {"ok": False, "error": "Can't reach the TV box"}
-                return {"ok": False, "error": "The player didn't start. Is KeyGrip Player installed on the box?"}
+            # The slideshow fills the wait; the first Intro or trailer tap cuts it off instead of queueing behind it
+            after_slides = self.slideshow is not None
+            r = self.send(files, [title] * len(files), append=not after_slides)
+            if not r["ok"]:
+                return r
+            if after_slides:
+                self.slides_done()
             self.history[clip["id"]] = time.time()
             self.save(self.history_file, self.history)
             self.last = {"kind": kind, "title": title, "rating": clip.get("rating", ""), "t": time.time()}

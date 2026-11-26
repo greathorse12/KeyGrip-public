@@ -1,13 +1,14 @@
-# Preshow: theater intro and trailers
+# Preshow: slides, theater intro and trailers
 
-Four buttons at the top of the Streaming tab, next to the playback keys: **Intro**, **G/PG**, **PG-13**, **R/NR**. A tap plays a clip full screen on the Android TV box: a black screen, then straight into the clip, with no app chrome, title or progress bar. Each trailer starts with the matching MPA band card. Taps made while something plays are queued, so you can tap Intro and two trailers on the way in and sit down.
+Five buttons at the top of the Streaming tab, next to the playback keys: **Slides**, **Intro**, **G/PG**, **PG-13**, **R/NR**. A tap plays a clip full screen on the Android TV box: a black screen, then straight into the clip, with no app chrome, title or progress bar. Each trailer starts with the matching MPA band card. Taps made while something plays are queued, so you can tap Intro and two trailers on the way in and sit down.
 
-The usual order: walk in with the projector on, tap **Intro** for an old theater intro, then one or two trailers that suit the audience and the feature.
+The usual order: tap **Slides** while people find their seats, then **Intro** for an old theater intro, then one or two trailers that suit the audience and the feature.
 
 ## What plays
 
 | Button | Clips | Card before it |
 |---|---|---|
+| Slides | Still slides from the library's `slides/` folder, one clip per slide (the theater example makes each a 2-minute still video). They play in a shuffled order that carries on where the last slideshow stopped. The slideshow replaces whatever is playing, and the next Intro or trailer tap cuts it off instead of waiting behind it. | none |
 | Intro | Real theater-chain intros and policy trailers | none |
 | G/PG | Trailers for G and PG films, and unrated animation or family films | Green band |
 | PG-13 | PG-13 trailers | Green band |
