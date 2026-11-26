@@ -66,7 +66,10 @@ class Device(Base):
         self.history = self.load(self.history_file, {})
         self.hidden = set(self.load(self.hidden_file, []))
         self.slide_secs = float(spec.get("slideSeconds", 30))
-        self.slideshow = None   # (start time, first index, count) while the slides are on, else None
+        # (start time, first index, count) while the slides are on, else None. Kept in the history file too, so a
+        # server restart mid-slideshow still lets the next Intro or trailer cut in.
+        live = self.history.get("_slides", {}).get("live")
+        self.slideshow = tuple(live[:3]) if live and live[3] > time.time() else None
 
     @staticmethod
     def load(path, empty):
@@ -112,6 +115,7 @@ class Device(Base):
         start, first, count = self.slideshow
         state = self.history.setdefault("_slides", {})
         state["next"] = (first + int((time.time() - start) // self.slide_secs)) % count
+        state.pop("live", None)
         self.save(self.history_file, self.history)
         self.slideshow = None
 
@@ -131,9 +135,10 @@ class Device(Base):
         r = self.send(deck, [SLIDES_TITLE] * len(deck), append=False)
         if not r["ok"]:
             return r
+        self.slideshow = (time.time(), first, len(order))
+        state["live"] = [*self.slideshow, time.time() + self.slide_secs * len(deck)]
         self.history["_slides"] = state
         self.save(self.history_file, self.history)
-        self.slideshow = (time.time(), first, len(order))
         self.last = {"kind": "slides", "title": SLIDES_TITLE, "rating": "", "t": time.time()}
         self.kinds = {**{k: v for k, v in list(self.kinds.items())[-7:] if k != SLIDES_TITLE}, SLIDES_TITLE: "slides"}
         self.publish(self.read(None))
