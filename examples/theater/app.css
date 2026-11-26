@@ -1,6 +1,8 @@
 /* Example theater remote: page layout around the widgets. Laid out for an iPad mini upright (744 × 1133). */
 body { padding: 16px 22px; min-height: 100vh; }   /* wide side gutters: a safe place to scroll */
-main { max-width: 760px; margin: 0 auto; display: grid; gap: var(--gap); }
+/* Thumb lanes: a button-tall empty band between sections, so there's always a safe place to drag the page */
+:root { --thumb: 64px; }
+main { max-width: 760px; margin: 0 auto; display: grid; gap: var(--thumb); }
 h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
 .note { margin: 8px 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
 
@@ -28,7 +30,7 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .newcode[hidden] { display: none; }
 
 /* Preshow: four buttons across; a thin band at the bottom in the MPA trailer-card colour */
-.preshow { margin: 0 0 14px; }
+.preshow { margin: 0 0 var(--thumb); }
 .preshow[hidden] { display: none; }
 .shows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .shows button { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px; padding: 6px 2px 10px; }
@@ -52,7 +54,7 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .toggle.busy .sw { animation: pulse 1.6s ease-in-out infinite; }
 
 /* Grey-out below the switches while the center speaker switches */
-.below { position: relative; display: grid; gap: var(--gap); }
+.below { position: relative; display: grid; gap: var(--thumb); }
 .veil { display: none; }
 .below.busy .veil { display: block; position: absolute; inset: -4px; z-index: 5; border-radius: var(--radius); background: rgba(8, 11, 16, .8); }
 .veil span { position: sticky; top: 40vh; display: block; width: max-content; margin: 120px auto 0; padding: 12px 18px; border-radius: 12px; background: var(--card); border: 1px solid var(--accent); color: var(--text); font-size: 1rem; animation: pulse 1.6s ease-in-out infinite; }
@@ -76,7 +78,7 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--warn); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .toast.show { opacity: 1; }
 /* Blu-ray: small keys under the D-pad, and the speed pips on the seek keys */
-.aux { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.aux { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: var(--thumb); }
 .aux button { min-height: 44px; padding: 4px 2px; font-size: .85rem; color: var(--muted); }
 .seekkey { position: relative; }
 .seekkey svg { display: block; margin: 0 auto; fill: currentColor; }
@@ -86,7 +88,9 @@ h2 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: 
 .seekkey[data-bd="ff"] .pips { left: 30%; }   /* the play circle covers the inner edge */
 .seekkey[data-bd="rew"] .pips { right: 30%; }
 .aux .sym svg { display: block; margin: auto; }
-.apps { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); margin-top: 14px; }
+.apps { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); margin-top: var(--thumb); }
+.panel .transport { margin: var(--thumb) 0 0; }
+.panel .rpad { margin-top: var(--thumb); }
 .apps button { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 4px 2px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 /* App icons are single-colour masks, so they take the button's text colour */
 .apps .ico { width: 72%; height: 44%; flex: none; background: currentColor; mask: var(--ico) center / contain no-repeat; -webkit-mask: var(--ico) center / contain no-repeat; }
