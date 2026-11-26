@@ -4,12 +4,12 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-11-20
+## [0.3.0] - 2026-11-26
 
-Preshow (theater intro and trailers), quick app buttons, and receiver changes that show up at once.
+Preshow (theater intro and trailers), quick app buttons, receiver changes that show up at once, and a page that's easier to scroll.
 
 ### Added
-- Preshow: Intro, G/PG, PG-13 and R/NR buttons above the sound switches play a theater intro or a rated trailer full screen on the TV box, each trailer led by its MPA band card. Taps while a clip plays are queued. See docs/PRESHOW.md.
+- Preshow: Intro, G/PG, PG-13 and R/NR buttons at the top of the Streaming tab play a theater intro or a rated trailer full screen on the TV box, each trailer led by its MPA band card. Taps while a clip plays are queued. See docs/PRESHOW.md.
 - KeyGrip Player, a small Android app for the TV box: a black screen straight into the clips, no on-screen chrome, with a media session so the seek bar and play/pause work on it.
 - Server: `media` folders in the config are served with byte ranges, for the player.
 - Android TV boxes: an `apps` list in the config gives quick-launch buttons; `key=launch&app=<package>` opens one (only apps on the list). State adds `front`, the app on screen.
@@ -17,6 +17,12 @@ Preshow (theater intro and trailers), quick app buttons, and receiver changes th
 
 ### Changed
 - Denon/Marantz receivers: the server keeps one line open and passes each change the receiver announces straight to the page, with a full status read every 15 s to catch anything missed.
+- Theater example: the projector reads On, Light sleep (off, still answering on the network) or Deep sleep (off and not answering), instead of Off and a red "Not answering".
+- Theater example: the preshow buttons sit at the top of the Streaming tab, next to the playback keys they work with.
+- Theater example: a button-tall empty band between every section, so there's always a clear place to put a thumb and drag the page.
+
+### Known limitations
+- Sound switches are incomplete. On the Denon AVR-X3800H, Dynamic EQ, Dynamic Volume and Reference Level can be read but not changed over the network; every route (telnet, HTTP, the setup page) refuses. KeyGrip shows them as status only. Greying out switches that the current sound mode doesn't allow is not built yet.
 
 ## [0.2.0] - 2026-11-18
 

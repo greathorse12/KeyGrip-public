@@ -113,6 +113,7 @@ The server has **no login**. Run it on your home network only and never forward 
 - Used daily in one theater: Denon AVR-X3800H, XGIMI Titan projector, onn 4K Plus.
 - Laid out for an iPad mini held upright. A phone layout is next.
 - Apps that don't share their length (Netflix, Hulu, Prime Video) still get a seek bar: a sliding one-hour window around now.
+- Sound switches are incomplete. On the AVR-X3800H, Dynamic EQ, Dynamic Volume and Reference Level can be read but not changed over the network (telnet, HTTP and the setup page all refuse), so KeyGrip shows them as status only. Greying out switches a sound mode doesn't allow is not built yet.
 
 ## Tests
 
