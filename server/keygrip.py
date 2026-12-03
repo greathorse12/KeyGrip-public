@@ -28,7 +28,7 @@ mimetypes.add_type("text/javascript", ".js")   # Windows can map .js to text/pla
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
 # Only page files go out, so a config or a script sitting next to a page is never served
-WEB_FILES = {".html", ".js", ".css", ".svg", ".png", ".jpg", ".webp", ".gif", ".ico", ".woff2"}
+WEB_FILES = {".html", ".js", ".css", ".svg", ".png", ".jpg", ".webp", ".gif", ".ico", ".woff2", ".crt"}   # .crt: a home certificate the tablet can install for https
 # Video and art the "media" folders may hand out (to the TV box's player), with byte ranges so it can seek
 MEDIA_FILES = {".mkv": "video/x-matroska", ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg",
                ".png": "image/png", ".webp": "image/webp"}
