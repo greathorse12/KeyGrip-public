@@ -4,6 +4,12 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+Working toward 0.4.0: jobs for an agent, typed or spoken, from the remote.
+
+### Added
+- Server: an optional `tls` certificate in the config (`{"cert": ..., "key": ...}`) turns on https on the same port as http. Each connection is checked for a TLS greeting, so existing http bookmarks keep working. Browsers only allow the microphone on https pages.
+- Server: `POST /api/act` passes a request body to the device as `_body` (with `_type`, the content type), for example a voice recording. Bodies are capped at 20 MB.
+
 ## [0.3.0] - 2026-11-26
 
 Preshow (theater intro and trailers), quick app buttons, receiver changes that show up at once, and a page that's easier to scroll.

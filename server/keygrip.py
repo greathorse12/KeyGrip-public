@@ -11,6 +11,8 @@ import importlib
 import importlib.util
 import json
 import mimetypes
+import socket
+import ssl
 import sys
 import threading
 import time
@@ -251,10 +253,49 @@ def make_handler(app):
                 self.send_json({"error": "not found"}, 404)
                 return
             q = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > MAX_BODY:
+                self.send_json({"ok": False, "error": "too big"}, 413)
+                return
+            if size:
+                q["_body"] = self.rfile.read(size)   # for example a voice recording
+                q["_type"] = self.headers.get("Content-Type", "")
             res = app.act(q)
             self.send_json(res, 200 if res.get("ok") else 409)
 
     return Handler
+
+
+MAX_BODY = 20 * 1024 * 1024
+
+
+class Server(ThreadingHTTPServer):
+    """Answers plain http and, if the config has a "tls" certificate, https on the same port.
+
+    Browsers only allow the microphone on https pages, but switching the port would break every pinned
+    icon. A TLS connection always opens with byte 0x16, so each connection is peeked and wrapped if needed.
+    """
+    daemon_threads = True
+
+    def __init__(self, addr, handler, tls=None):
+        super().__init__(addr, handler)
+        self.tls = None
+        if tls:
+            self.tls = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+            self.tls.load_cert_chain(ROOT / tls["cert"], ROOT / tls["key"])
+
+    def finish_request(self, request, client_address):
+        # Runs on the connection's own thread, so a slow client can't hold up the others.
+        if self.tls:
+            try:
+                request.settimeout(15)
+                first = request.recv(1, socket.MSG_PEEK)
+                request.settimeout(None)
+                if first == b"\x16":
+                    request = self.tls.wrap_socket(request, server_side=True)
+            except (OSError, ssl.SSLError):
+                return   # a refused certificate or a dropped connection: nothing to answer
+        super().finish_request(request, client_address)
 
 
 def main():
@@ -268,7 +309,7 @@ def main():
     app = App(config)
     app.start()
     port = int(config.get("port", 8765))
-    ThreadingHTTPServer((config.get("bind", "0.0.0.0"), port), make_handler(app)).serve_forever()
+    Server((config.get("bind", "0.0.0.0"), port), make_handler(app), config.get("tls")).serve_forever()
 
 
 if __name__ == "__main__":
