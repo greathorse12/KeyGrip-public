@@ -4,9 +4,12 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
-Working toward 0.4.0: jobs for an agent, typed or spoken, from the remote.
+## [0.4.0] - 2026-12-04
+
+A preshow slideshow, https for the remote, and request bodies for devices, so a house can wire typed or spoken jobs for an agent into its own page.
 
 ### Added
+- Preshow: a Slides button plays the library's `slides/` folder as a shuffled slideshow, 30 seconds a slide with fades, looping for about 40 minutes. The next Intro or trailer cuts it off, and a running slideshow is remembered across server restarts. See docs/PRESHOW.md.
 - Server: an optional `tls` certificate in the config (`{"cert": ..., "key": ...}`) turns on https on the same port as http. Each connection is checked for a TLS greeting, so existing http bookmarks keep working. Browsers only allow the microphone on https pages.
 - Server: `POST /api/act` passes a request body to the device as `_body` (with `_type`, the content type), for example a voice recording. Bodies are capped at 20 MB.
 
