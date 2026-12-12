@@ -45,6 +45,12 @@ Level dial, set up for volume: drag further for a bigger step, or back to the mi
 
 ![The level dial raising the volume by 6 dB with one drag, then a second drag cancelled by returning to the middle](docs/img/volume-dial.gif)
 
+Preshow: tap Slides while people find their seats, then Intro and a couple of trailers on the way in. Taps made while a clip plays are queued, and each trailer follows its rating band card. More in [docs/PRESHOW.md](docs/PRESHOW.md).
+
+![The preshow buttons: Slides, then Intro, then two trailer buttons tapped while the intro plays; the trailers play back to back on the theater screen](docs/img/preshow.gif)
+
+**\* Bring your own clips.** No intros, trailers or slides come with KeyGrip. The footage above is from the author's own library.
+
 ## Try the demo
 
 The demo runs every widget against a fake player and receiver in your browser. Nothing needs to be installed beyond Python:

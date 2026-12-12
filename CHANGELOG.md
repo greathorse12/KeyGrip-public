@@ -4,6 +4,9 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+- Docs: an animation of the preshow buttons in the README and docs/PRESHOW.md, showing queued taps, with a note that the clips are yours to supply.
+
 ## [0.4.0] - 2026-12-04
 
 A preshow slideshow, https for the remote, and request bodies for devices, so a house can wire typed or spoken jobs for an agent into its own page.

@@ -2,6 +2,10 @@
 
 Five buttons at the top of the Streaming tab, next to the playback keys: **Slides**, **Intro**, **G/PG**, **PG-13**, **R/NR**. A tap plays a clip full screen on the Android TV box: a black screen, then straight into the clip, with no app chrome, title or progress bar. Each trailer starts with the matching MPA band card. Taps made while something plays are queued, so you can tap Intro and two trailers on the way in and sit down.
 
+![The preshow buttons: Slides, then Intro, then two trailer buttons tapped while the intro plays; the trailers play back to back on the theater screen](img/preshow.gif)
+
+**\* Bring your own clips.** No intros, trailers or slides come with KeyGrip. You fill a library folder yourself (see [The library](#libraryjson) below); the footage above is from the author's own library.
+
 The usual order: tap **Slides** while people find their seats, then **Intro** for an old theater intro, then one or two trailers that suit the audience and the feature.
 
 ## What plays
