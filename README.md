@@ -6,6 +6,8 @@ KeyGrip is a set of small, carefully tuned controls for moving through films and
 
 ![A working theater remote, built from the KeyGrip widgets](docs/img/remote.png)
 
+![Switching the center speaker on: the levels lock while the receiver switches, then the C speaker lights up in the speaker map; then one drag raises the seat shakers by 2 dB](docs/img/switches.gif)
+
 ## What this is, and what it isn't
 
 KeyGrip is a **collection of design decisions**, not a works-with-everything remote. Every home theater is different, so the expected path is:
@@ -44,6 +46,10 @@ Jump dial: tap for a quick skip, or drag out to a bigger one.
 Level dial, set up for volume: drag further for a bigger step, or back to the middle to cancel.
 
 ![The level dial raising the volume by 6 dB with one drag, then a second drag cancelled by returning to the middle](docs/img/volume-dial.gif)
+
+Blu-ray: picking the Blu-ray tab switches the receiver's input. One button plays or pauses, and each tap on fast forward steps the speed up, counted by the dots under the key.
+
+![The Blu-ray tab: tapping the tab, then Play, then fast forward three times, then Play again to return to normal speed](docs/img/bluray.gif)
 
 Preshow: tap Slides while people find their seats, then Intro and a couple of trailers on the way in. Taps made while a clip plays are queued, and each trailer follows its rating band card. More in [docs/PRESHOW.md](docs/PRESHOW.md).
 
