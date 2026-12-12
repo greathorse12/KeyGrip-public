@@ -5,6 +5,7 @@ All notable changes to KeyGrip. The format follows [Keep a Changelog](https://ke
 ## [Unreleased]
 
 ### Added
+- MIT license.
 - Docs: an animation of the preshow buttons in the README and docs/PRESHOW.md, showing queued taps, with a note that the clips are yours to supply.
 
 ## [0.4.0] - 2026-12-04

@@ -133,3 +133,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#testing) for testing a full page against a
 ## Changes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE). It covers KeyGrip's code and docs. The app icons in `examples/theater/icons/` and the film and theater clips shown in the preshow animation belong to their owners and are not covered.
